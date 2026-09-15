@@ -12,7 +12,7 @@ interface AdminAllUsersProps {
 
 export default function AdminAllUsers({ users, isSuperAdmin }: AdminAllUsersProps) {
   
-  const handleDelete = async (id: string, name: string) => {
+  const handleDelete = async (id: number, name: string) => {
     if (!confirm(`Ви впевнені, що хочете видалити користувача "${name}"?`)) return;
     
     try {
@@ -49,7 +49,7 @@ export default function AdminAllUsers({ users, isSuperAdmin }: AdminAllUsersProp
           </thead>
           <tbody>
             {users.map((user, index) => (
-              <tr key={user._id}>
+              <tr key={user.id}>
                 <td>{index + 1}</td>
                 <td>
                   <strong>{user.email}</strong>
@@ -60,14 +60,14 @@ export default function AdminAllUsers({ users, isSuperAdmin }: AdminAllUsersProp
                 <td>{new Date(user.updatedAt).toLocaleDateString("uk-UA")}</td>
                 <td className={styles.actions}>
                   {/* Кнопка Редагувати (доступна всім, хто бачить таблицю) */}
-                  <Link href={`/admin/edit-user/${user._id}`} className={`${styles.iconBtn} ${styles.edit}`} title="Редагувати">
+                  <Link href={`/admin/edit-user/${user.id}`} className={`${styles.iconBtn} ${styles.edit}`} title="Редагувати">
                     ✎
                   </Link>
 
                   {/* Кнопка Видалити (Тільки Адмін) */}
                   {isSuperAdmin && (
                     <button 
-                      onClick={() => handleDelete(user._id, user.name)}
+                      onClick={() => handleDelete(user.id, user.name)}
                       className={`${styles.iconBtn} ${styles.delete}`}
                       title="Видалити"
                     >

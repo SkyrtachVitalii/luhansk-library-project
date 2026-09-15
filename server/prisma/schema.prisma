@@ -1,0 +1,65 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Post {
+  id               Int      @id @default(autoincrement())
+  title            String
+  shortDescription String
+  content          String
+  imageUrl         String
+  category         String
+  lang             String   @default("uk")
+  viewsCount       Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  author           String   @default("Archive")
+  tags             String[]
+  // @unique робить можливим upsert при повторному запуску міграції архіву
+  oldId            Int?     @unique
+  originalData     Json?
+
+  @@index([createdAt(sort: Desc)])
+  @@index([category, lang, createdAt(sort: Desc)])
+}
+
+enum Role {
+  user
+  manager
+  admin
+}
+
+enum Gender {
+  Male
+  Female
+}
+
+model User {
+  id              Int      @id @default(autoincrement())
+  firstName       String
+  lastName        String
+  patronymic      String?
+  email           String   @unique
+  phone           String
+  passwordHash    String
+  dateOfBirth     DateTime
+  gender          Gender
+  address         String
+  education       String?
+  activitiField   String?
+  workplace       String?
+  addictionalInfo String?
+  gdprConsent     Boolean
+  role            Role     @default(user)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}

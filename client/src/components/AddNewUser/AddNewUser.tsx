@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import styles from "./AddNewUser.module.scss";
-import { usersApi } from "../../api/users";
+import { usersApi, CreateUserPayload } from "../../api/users";
 
 interface AddNewUserProps {
   onClose: () => void;
@@ -14,7 +14,7 @@ export default function AddNewUser({ onClose, onSuccess }: AddNewUserProps) {
   const [error, setError] = useState<string | null>(null);
 
   // Стейт форми (тільки основні поля для старту)
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<CreateUserPayload>({
     firstName: "",
     lastName: "",
     email: "",

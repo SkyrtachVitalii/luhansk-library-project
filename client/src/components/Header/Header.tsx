@@ -50,9 +50,12 @@ const Header = () => {
           setIsAuth(false);
           setUserName(null);
         }
-      } catch (error) {
-        if ((error as Error).name !== 'AbortError') {
-          console.error("Error checking auth status:", error);
+      } catch (error: any) {
+        if (error.name !== 'AbortError') {
+          const msg = error.message || '';
+          if (!msg.includes('Authentication required') && !msg.includes('401') && !msg.includes('403')) {
+            console.error("Error checking auth status:", error);
+          }
           setIsAuth(false);
           setUserName(null);
         }

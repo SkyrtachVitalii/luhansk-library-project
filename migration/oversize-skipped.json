@@ -1,0 +1,12 @@
+[
+  {
+    "path": "/upload/files/bul_LOVUBA_2021.pdf",
+    "sizeMb": 20.4,
+    "reason": "raw-файл понад ліміт 10 МБ безкоштовного плану Cloudinary"
+  },
+  {
+    "path": "/upload/images/zvit_lounb_2024.pdf",
+    "sizeMb": 27.4,
+    "reason": "raw-файл понад ліміт 10 МБ безкоштовного плану Cloudinary"
+  }
+]

@@ -1,14 +1,11 @@
 import { NextResponse } from 'next/server';
+import { BACKEND_URL, FETCH_TIMEOUT_MS } from '@/api/config';
 
 export async function POST() {
   try {
-    let backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
-    if (backendUrl.includes('localhost')) {
-      backendUrl = backendUrl.replace('localhost', '127.0.0.1');
-    }
-
-    await fetch(`${backendUrl.replace(/\/$/, '')}/api/auth/logout`, {
+    await fetch(`${BACKEND_URL}/api/auth/logout`, {
       method: 'POST',
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     }).catch(() => {});
 
     const response = NextResponse.json({ message: 'Logged out successfully' });

@@ -1,36 +1,44 @@
 export type UserRole = "user" | "manager" | "admin";
 export type UserGender = "Male" | "Female";
 
+/**
+ * Користувач у тому вигляді, в якому його віддає бекенд.
+ *
+ * `passwordHash` тут свідомо відсутній: Prisma прибирає його ще на рівні
+ * запиту (`omit`), тож жодна відповідь API його не містить. Якщо він колись
+ * знову з'явиться у клієнтському типі — це ознака регресії на сервері.
+ */
 export interface IUser {
-  _id: string;
+  id: number;
   firstName: string;
   lastName: string;
-  patronymic?: string;
+  patronymic?: string | null;
   email: string;
   phone: string;
-  passwordHash: string;
-  dateOfBirth: Date;
+  /** JSON віддає DateTime рядком ISO-8601. */
+  dateOfBirth: string;
   gender: UserGender;
   address: string;
-  education?: string;
-  activitiField?: string;
-  workplace?: string;
-  addictionalInfo?: string;
+  education?: string | null;
+  activitiField?: string | null;
+  workplace?: string | null;
+  addictionalInfo?: string | null;
   gdprConsent: boolean;
   role: UserRole;
 
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt: string;
+  updatedAt: string;
 }
 
+/** Вміст JWT, який кладе бекенд у httpOnly-куку. */
 export interface SessionPayload {
-  userId: string;
+  userId: number;
   role: UserRole;
-  name: string;
+  exp?: number;
 }
 
 export interface tableUserData {
-  _id: string;
+  id: number;
   email: string;
   name: string; // ПІБ
   role: string;

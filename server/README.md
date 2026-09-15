@@ -1,133 +1,98 @@
-# Серверний модуль бібліотеки (`server`)
+<p align="center">
+  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
+</p>
 
-Даний каталог містить бекенд-частину (REST API та WebSockets) веб-сайту бібліотеки. Сервер побудований на Node.js із використанням TypeScript, Express 5, Mongoose та Socket.io.
+[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
+[circleci-url]: https://circleci.com/gh/nestjs/nest
 
----
+  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
+    <p align="center">
+<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
+<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
+<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
+<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
+<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
+<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
+<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
+  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
+    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
+  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
+</p>
+  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
+  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
 
-## 🏗️ 1. Опис архітектури бекенду
+## Description
 
-Архітектура сервера побудована за модульним принципом з чітким розділенням відповідальностей (Separation of Concerns):
+[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
 
-```mermaid
-graph TD
-    Client[Клієнт / Next.js] -->|HTTP Request| Routes[Маршрути / Express Routes]
-    Client -->|WebSocket Connection| Socket[Сокет-сервер / Socket.io]
-    Routes -->|Мідлвари| Middleware[Auth / RBAC Middleware]
-    Middleware -->|Запит| Controllers[Контролери / Controllers]
-    Controllers -->|Бізнес-логіка| Services[Сервісний шар / Services]
-    Services -->|Mongoose Models| Models[Моделі БД / Models]
-    Models -->|ODM| MongoDB[(MongoDB Database)]
-```
+## Project setup
 
-### Ключові шари системи:
-- **Маршрутизація (`src/routes`)**: Приймає HTTP-запити та спрямовує їх до відповідних контролерів і мідлвар.
-- **Мідлвари (`src/middleware`)**: Перехоплюють запити, виконують перевірку JWT-токена у куках та контролюють доступ за ролями (`user`, `manager`, `admin`).
-- **Контролери (`src/controllers`)**: Обробляють HTTP-запити, зчитують параметри, викликають сервіси/моделі та повертають відповіді у JSON-форматі.
-- **Сервіси (`src/services`)**: Містять бізнес-логіку (хешування паролів `bcrypt`, випуск та верифікація JWT-токенів).
-- **Моделі даних (`src/models`)**: Описують Mongoose-схеми та взаємодіють із колекціями MongoDB.
-- **Типи (`src/types`)**: Інтерфейси TypeScript для забезпечення суворої типізації даних у всьому проєкті.
-- **Скрипти (`src/scripts`)**: Інструменти для парсингу, завантаження медіа у Cloudinary та міграції архівних даних.
-- **WebSockets (`src/socket`)**: Модуль для підтримки двостороннього зв'язку в реальному часі.
-
----
-
-## 🛠️ 2. Використані технології
-
-Перелік основних бібліотек та інструментів (згідно з [`package.json`](/server/package.json)):
-
-### Основний стек (Dependencies):
-- **[Express v5.1.0](https://expressjs.com/)**: Фреймворк для побудови REST API (версія 5 з автоматичною обробкою асинхронних помилок).
-- **[Mongoose v9.0.0](https://mongoosejs.com/)**: ODM для зручної роботи з MongoDB.
-- **[Socket.io v4.8.1](https://socket.io/)**: Бібліотека для реалізації WebSockets (реальний час).
-- **[Bcryptjs v3.0.3](https://github.com/dcodeIO/bcrypt.js)**: Хешування паролів користувачів перед збереженням у БД.
-- **[Jsonwebtoken v9.0.3](https://jwt.io/)**: Випуск та перевірка JWT-токенів для авторизації.
-- **[Cookie-parser v1.4.7](https://github.com/expressjs/cookie-parser)**: Парсинг куків запиту для зчитування токенів сесії.
-- **[Cors v2.8.5](https://github.com/expressjs/cors)**: Налаштування Cross-Origin Resource Sharing.
-- **[Multer v2.0.2](https://github.com/expressjs/multer)** & **[Cloudinary v2.8.0](https://cloudinary.com/)**: Обробка та завантаження медіафайлів/документів у хмару.
-- **[Dotenv v17.2.3](https://github.com/motdotla/dotenv)**: Завантаження змінних оточення з файлу `.env`.
-
-### Інструменти розробки (DevDependencies):
-- **TypeScript v5.9.3**: Сувора типізація коду.
-- **Nodemon v3.1.11** & **ts-node v10.9.2**: Автоматичний перезапуск сервера під час розробки.
-- **Jest v30.2.0** & **Supertest v7.1.4**: Модульне та інтеграційне тестування API.
-
----
-
-## 🔑 3. Змінні оточення (`.env`)
-
-Для повноцінної роботи сервера необхідно створити файл `.env` у каталозі `server/` з такими змінними:
-
-| Змінна | Обов'язкова | Значення за замовчуванням | Опис |
-| :--- | :---: | :--- | :--- |
-| `PORT` | Ні | `5000` | Порт, на якому запускається HTTP-сервер |
-| `MONGO_URI` | **Так** | `mongodb://127.0.0.1:27017/luhansk-library` | Рядок підключення до MongoDB (Atlas або локальна БД) |
-| `JWT_SECRET` | **Так** | `'fallback_secret_key'` | Секретний ключ для підпису JWT-токенів |
-| `NODE_ENV` | Ні | `'development'` | Режим роботи (`development` або `production`) |
-| `CLOUDINARY_CLOUD_NAME` | Для міграцій | — | Назва акаунту в Cloudinary |
-| `CLOUDINARY_API_KEY` | Для міграцій | — | API Ключ Cloudinary |
-| `CLOUDINARY_API_SECRET` | Для міграцій | — | Секретний API Ключ Cloudinary |
-
----
-
-## 🚀 4. Інструкції щодо локального запуску
-
-### Крок 1: Встановлення залежностей
-Перейдіть у папку `server` та виконайте команду:
 ```bash
-npm install
+$ npm install
 ```
 
-### Крок 2: Налаштування змінних оточення
-Створіть файл `.env` у папеці `server/` та вкажіть параметри підключення:
-```env
-PORT=5000
-MONGO_URI=mongodb://127.0.0.1:27017/luhansk-library
-JWT_SECRET=super_secret_jwt_key_12345
-NODE_ENV=development
-```
+## Compile and run the project
 
-### Крок 3: Запуск сервера у режимі розробки
-Для запуску сервера з гарячим перезавантаженням (`nodemon` + `ts-node`):
 ```bash
-npm run dev
-```
-Після успішного запуску ви побачите у консолі:
-```text
-🔄 Підключення до MongoDB (база: luhansk_library)...
-✅ Успішно підключено до MongoDB (luhansk_library)!
-🚀 Сервер запущений на порту 5000
+# development
+$ npm run start
+
+# watch mode
+$ npm run start:dev
+
+# production mode
+$ npm run start:prod
 ```
 
-### Крок 4: Запуск тестів
-Для виконання автотестів (Jest + Supertest):
+## Run tests
+
 ```bash
-npm run test
+# unit tests
+$ npm run test
+
+# e2e tests
+$ npm run test:e2e
+
+# test coverage
+$ npm run test:cov
 ```
 
----
+## Deployment
 
-## 🌐 5. Особливості деплою на Vercel (Serverless Functions)
+When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
 
-Для розгортання бекенду на Vercel створено точку входу [**`api/index.ts`**](/server/api/index.ts) та налаштовано перенаправлення запитів у [**`vercel.json`**](/server/vercel.json) (`rewrites` до `/api`).
+If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
 
-**Основні моменти:**
-1. **Точка входу Vercel**: `api/index.ts` перенаправляє всі HTTP-запити до Express-хендлера з `src/index.ts`.
-2. **Кешування з'єднання БД**: З'єднання з MongoDB повторно використовується між Serverless-інвокаціями.
-3. **MongoDB Atlas Whitelist**: `0.0.0.0/0` додано в **Network Access** у MongoDB Atlas.
-4. **CORS**: Налаштовано `cors({ origin: true, credentials: true })` для підтримки крос-доменних запитів з фронтенду Next.js.
-5. **Змінні оточення Vercel**: У налаштуваннях проєкту `server` на Vercel необхідно додати `MONGO_URI` та `JWT_SECRET`.
+```bash
+$ npm install -g @nestjs/mau
+$ mau deploy
+```
 
----
+With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
 
-## 📂 6. Структура підкаталогів `src/` та їх документація
+## Resources
 
-Детальний опис кожного модуля бекенду доступний у відповідних документах:
+Check out a few resources that may come in handy when working with NestJS:
 
-- 📑 [**`src/models/README.md`**](/server/src/models/README.md) — Опис Mongoose-схем (`Post`, `User`), полів та валідацій.
-- 📑 [**`src/types/README.md`**](/server/src/types/README.md) — Опис TypeScript-інтерфейсів (`IPost`, `IUser`, `UserRole`).
-- 📑 [**`src/controllers/README.md`**](/server/src/controllers/README.md) — Опис функцій обробки HTTP-запитів (`auth`, `post`, `user`).
-- 📑 [**`src/routes/README.md`**](/server/src/routes/README.md) — Зведена таблиці API-ендпоінтів та підключених методів.
-- 📑 [**`src/middleware/README.md`**](/server/src/middleware/README.md) — Логіка перехоплення запитів (`authMiddleware`, `optionalAuthMiddleware`, `requireAdmin`).
-- 📑 [**`src/services/README.md`**](/server/src/services/README.md) — Бізнес-логіка автентифікації та випуску токенів (`AuthService`).
-- 📑 [**`src/scripts/README.md`**](/server/src/scripts/README.md) — Скрипти імпорту даних, завантаження у Cloudinary та генерації карт.
-- 📑 [**`src/socket/README.md`**](/server/src/socket/README.md) — Логіка ініціалізації WebSockets через Socket.io.
+- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
+- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
+- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
+- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
+- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
+- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
+- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
+- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+
+## Support
+
+Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+
+## Stay in touch
+
+- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
+- Website - [https://nestjs.com](https://nestjs.com/)
+- Twitter - [@nestframework](https://twitter.com/nestframework)
+
+## License
+
+Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).

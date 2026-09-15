@@ -1,40 +1,19 @@
-"use client";
-
-import React from 'react';
-import { useGetPostsQuery } from '@/lib/redux/services/postsApi';
-import Preloader from '@/components/Preloader/Preloader';
-import AsideMenu from '@/components/AsideMenu/AsideMenu';
-import SafeHTML from '@/components/SafeHTML/SafeHTML';
+import type { Metadata } from 'next';
+import ContentPage from '@/components/ContentPage/ContentPage';
 import { aboutSidebarMenu } from '@/config/menus';
 
+export const metadata: Metadata = {
+  title: 'Про бібліотеку',
+  description:
+    'Окрім офлайнової роботи в центрі України, частина команди втілює проєкт мандрівної бібліотеки. У гібридному форматі працюємо у Дніпрі, Києві та на Закарпатті. Згуртовуємо переселенців навколо освітніх подій та якісної інформації: курсів з української мови, тренінгів із медійної грамотності та кібербезпеки, дитячих клубів програмування, а також надійних ресурсів із правової та психологічної підтримки.',
+};
+
 export default function AboutPage() {
-  const { data, isLoading, error } = useGetPostsQuery({
-    category: 'about', // <--- ЗМІНИЛИ КАТЕГОРІЮ
-    lang: 'uk',
-    limit: 1,
-  });
-
-  const post = data?.data?.[0];
-
-  if (error) return <div className="container py-10 text-red-500">Помилка.</div>;
-
   return (
-    <Preloader isLoading={isLoading} type="local">
-      <div className="container py-10">
-        <div className="layout-grid">
-
-          <AsideMenu items={aboutSidebarMenu} />
-
-          <div className="layout-content content-body">
-            {post ? (
-              <SafeHTML html={post.content} />
-            ) : (
-              !isLoading && <p>Інформація про бібліотеку готується до публікації.</p>
-            )}
-          </div>
-
-        </div>
-      </div>
-    </Preloader>
+    <ContentPage
+      category="about"
+      menu={aboutSidebarMenu}
+      emptyMessage="Інформація про бібліотеку готується до публікації."
+    />
   );
 }

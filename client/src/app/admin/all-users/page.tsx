@@ -11,13 +11,13 @@ export default async function AllUsersPage() {
   if (token) {
     try {
       const userDocuments = await usersServerApi.getAllUsers(token);
-      users = userDocuments.map((userDocument: Record<string, unknown>) => ({
-        _id: String(userDocument._id || ""),
-        email: String(userDocument.email || ""),
-        name: `${String(userDocument.lastName || "")} ${String(userDocument.firstName || "")}`.trim() || String(userDocument.email || ""),
-        role: String(userDocument.role || ""),
-        createdAt: userDocument.createdAt ? new Date(userDocument.createdAt as string).toISOString() : new Date().toISOString(),
-        updatedAt: userDocument.updatedAt ? new Date(userDocument.updatedAt as string).toISOString() : new Date().toISOString(),
+      users = userDocuments.map((user) => ({
+        id: user.id,
+        email: user.email,
+        name: `${user.lastName} ${user.firstName}`.trim() || user.email,
+        role: user.role,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
       }));
     } catch (error) {
       console.error("Error fetching users:", error);

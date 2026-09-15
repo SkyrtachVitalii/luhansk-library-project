@@ -6,11 +6,3 @@ export interface PostsResponse {
   numberOfPages: number;
   totalPosts: number;
 }
-
-export interface PostsArgs {
-  page?: number;
-  limit?: number;
-  category?: string;
-  lang?: string;
-  oldId?: number;
-}

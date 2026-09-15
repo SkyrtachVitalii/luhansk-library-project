@@ -9,29 +9,22 @@
 Управління станом додатку побудовано на **Redux Toolkit v2**:
 
 ### 1. Store та Провайдер
-- **`store.ts`** — Конфігурація Redux store. Об'єднує редюсери та middleware RTK Query (`postsApi`).
+- **`store.ts`** — Конфігурація Redux store. Сторінки сайту більше не ходять у RTK Query: пости вантажить `@/api/posts.server` на сервері.
 - **`StoreProvider.tsx`** — Client Component провайдер (`<Provider store={store}>`), що обгортає додаток у `layout.tsx`.
 
-### 2. RTK Query — `services/postsApi.ts`
-Відповідає за асинхронне завантаження постів та новин з Express API:
-```typescript
-baseUrl: `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/`
-```
-- **`useGetPostsQuery`** — Хук для отримання списку постів із підтримкою пагінації (`page`), мови (`lang`), категорії (`category`) та унікальних тегів для інвалідації кешу (`tagTypes: ['Posts']`).
-
-### 3. Redux Slice — `slices/postsSlice.ts`
+### 2. Redux Slice — `slices/postsSlice.ts`
 - Зберігає локальний стан вибраної категорії, поточної сторінки або фільтрів.
 
 ---
 
-## 🌐 HTTP API Client (`client/src/lib/api.ts`)
+## 🌐 HTTP API Client (`client/src/api/`)
 
-Модуль для використання у **Server Components** Next.js (з підтримкою кешування `fetch`):
+Серверні фетчери для **Server Components** (`posts.server.ts`, `auth.server.ts`, `users.server.ts`):
 
-- **`getPost(oldId: string)`**:
-  Виконує запит `${apiUrl}/api/posts/old/${oldId}` з автоматичним revalidate (60 сек) для SSG/ISR рендерингу сторінки статті.
-- **`getSession()`**:
-  Зчитує токен з HTTP-only кукі за допомогою `next/headers` і робить запит на бекенд `${apiUrl}/api/auth/me` для отримання інформації про поточного авторизованого користувача.
+- **`postsServerApi.getPageContent(category, lang)`** — один архівний пост, який є вмістом статичної сторінки.
+- **`postsServerApi.getList({ category, page, lang })`** — стрічка з пагінацією.
+- **`postsServerApi.getPost(oldId)`** — стаття за архівним ID.
+- **`getSession()`** — читає JWT з httpOnly-куки і питає бекенд `/api/auth/me`.
 
 ---
 

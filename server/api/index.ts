@@ -1,3 +1,31 @@
-import handler from '../src/index';
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from '../src/app.module';
+import { setupApp } from '../src/setup-app';
+import { ExpressAdapter } from '@nestjs/platform-express';
+import express, { Request, Response } from 'express';
 
-export default handler;
+// Кешуємо саме проміс, а не готовий застосунок: інакше кілька запитів,
+// що прилетіли в холодний інстанс одночасно, створять по власному
+// Nest-застосунку — а отже по власному пулу з'єднань до Neon.
+let serverPromise: Promise<express.Express> | undefined;
+
+async function createServer(): Promise<express.Express> {
+  const expressApp = express();
+  const app = await NestFactory.create(
+    AppModule,
+    new ExpressAdapter(expressApp),
+  );
+
+  setupApp(app);
+
+  // Ініціалізуємо додаток (але не викликаємо listen, бо Vercel керує портом)
+  await app.init();
+
+  return expressApp;
+}
+
+export default async function handler(req: Request, res: Response) {
+  serverPromise ??= createServer();
+  const server = await serverPromise;
+  server(req, res);
+}

@@ -10,8 +10,20 @@ import { cn } from "@/lib/utils";
 const inter = Inter({ subsets: ["latin", "cyrillic"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: "Luhansk Library",
-  description: "Library portal",
+  // Шаблон дозволяє кожній сторінці задавати лише свою частину заголовка,
+  // а назву бібліотеки дописує сюди один раз.
+  title: {
+    default: "Луганська обласна універсальна наукова бібліотека",
+    template: "%s — ЛОУНБ",
+  },
+  description:
+    "Офіційний сайт Луганської обласної універсальної наукової бібліотеки: новини, електронний каталог, послуги для читачів та ресурси для бібліотекарів.",
+  applicationName: "ЛОУНБ",
+  openGraph: {
+    siteName: "Луганська обласна універсальна наукова бібліотека",
+    locale: "uk_UA",
+    type: "website",
+  },
 };
 
 export default function RootLayout({

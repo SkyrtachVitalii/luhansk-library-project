@@ -16,17 +16,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   
 
   if (!post) {
-    return { title: "Новина не знайдена" };
+    return { title: "Запис не знайдено" };
   }
 
   const cleanDescription = post.content
     ? post.content.replace(/<[^>]*>?/gm, "").slice(0, 150) + "..."
     : "Архівний запис бібліотеки";
 
-    const postImage = post.imageUrl || '/public/logo.png';
+  // Файли з `public/` віддаються з кореня, без префікса `/public`.
+  const postImage = post.imageUrl || '/logo.png';
 
   return {
-    title: `${post.title} | Архів бібліотеки`,
+    title: post.title,
     description: cleanDescription,
     metadataBase: new URL(siteUrl),
     keywords: ['бібліотека', 'новини', 'архів', ...post.tags || []],
@@ -34,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: post.title,
       description: cleanDescription,
       url: `/article/${slug}`, // Посилання на цю конкретну сторінку
-      siteName: 'Моя Бібліотека',
+      siteName: 'Луганська обласна універсальна наукова бібліотека',
       images: [
         {
           url: postImage, 

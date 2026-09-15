@@ -1,75 +1,26 @@
-import { CLOUDINARY_IMAGE_BASE, CLOUDINARY_RAW_BASE } from '@/config/constants';
-import fileMapData from '@/config/file_map.json'; 
-
-const fileMap = fileMapData as Record<string, string>;
-
-// Створюємо нормалізовану карту (ключі приводимо до спільного знаменника)
-// Це робиться один раз при завантаженні сторінки
-const normalizedFileMap: Record<string, string> = {};
-Object.keys(fileMap).forEach(key => {
-    // key.normalize('NFC') виправляє "розірвані" кириличні букви
-    normalizedFileMap[key.normalize('NFC')] = fileMap[key];
-});
-
+/**
+ * Легкий пост-процесинг архівного HTML перед рендером.
+ *
+ * Раніше тут жила заміна шляхів `/upload/...` на Cloudinary URL разом зі
+ * статичним імпортом `file_map.json`. Оскільки `SafeHTML` — клієнтський
+ * компонент, ця карта (близько 300 КБ, 1884 записи) їхала в браузер з кожною
+ * статтею. Після міграції посилання підставляються на етапі сіду й приходять
+ * з бази вже готовими, тож карта тут більше не потрібна.
+ *
+ * Разом з нею прибрано фолбек, який для невідомих шляхів *конструював*
+ * Cloudinary URL: для двох архівних PDF, що не влізли в ліміт безкоштовного
+ * плану, він видавав посилання на неіснуючі файли. Краще лишити вихідний
+ * шлях, ніж вести користувача на 404 у чужому домені.
+ */
 export const fixLegacyContent = (htmlContent: string): string => {
   if (!htmlContent) return '';
 
-  const replaceLink = (match: string, quote: string, path: string) => {
-    const cleanPath = path.split('?')[0];
-    
-    // 1. Декодування + Нормалізація (Це ключовий момент!)
-    let decodedPath = '';
-    try {
-        decodedPath = decodeURIComponent(cleanPath).normalize('NFC');
-    } catch (e) {
-        decodedPath = cleanPath;
-    }
-    
-    // Переконаємось, що ключ починається зі слеша
-    const lookupKey = decodedPath.startsWith('/') ? decodedPath : '/' + decodedPath;
-
-    let finalUrl = '';
-
-    // Шукаємо в нашій нормалізованій карті
-    if (normalizedFileMap[lookupKey]) {
-        // ВАРІАНТ А: Знайшли в карті (найточніший варіант)
-        finalUrl = normalizedFileMap[lookupKey];
-    } else {
-        // ВАРІАНТ Б: Не знайшли -> Генеруємо вручну (для файлів з нормальними іменами)
-        const extension = cleanPath.split('.').pop()?.toLowerCase();
-        const rawExtensions = ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'zip', 'rar', '7z', 'txt', 'csv', 'pdf'];
-        const isRaw = rawExtensions.includes(extension || '');
-        const baseUrl = isRaw ? CLOUDINARY_RAW_BASE : CLOUDINARY_IMAGE_BASE;
-        
-        // Кодуємо назад для URL
-        const encodedPath = decodedPath.split('/').map(part => encodeURIComponent(part)).join('/');
-        finalUrl = `${baseUrl}/upload/${encodedPath}`;
-    }
-
-    // === ФІНАЛЬНИЙ ФІКС ДЛЯ PDF ===
-    // Якщо посилання веде на PDF і містить /image/, додаємо скачування
-    if (finalUrl.toLowerCase().endsWith('.pdf') && finalUrl.includes('/image/upload/')) {
-         finalUrl = finalUrl.replace('/raw/upload/', '/image/upload/'); // Прибираємо raw якщо є
-         if (!finalUrl.includes('fl_attachment')) {
-            finalUrl = finalUrl.replace('/image/upload/', '/image/upload/fl_attachment/');
-         }
-    }
-
-    return `${quote === 'src' ? 'src' : 'href'}="${finalUrl}"`;
-  };
-
-  // 1. Заміна старих шляхів
-  let content = htmlContent.replace(/(src|href)=["']\/upload\/([^"']+)["']/g, (match, type, path) => {
-     return replaceLink(match, type, path);
-  });
-
-  // 2. Ремонт існуючих Cloudinary посилань (якщо вони вже в тексті)
-  content = content.replace(
-    /(https:\/\/res\.cloudinary\.com\/[^"']+\/)(image\/upload\/)([^"']+\.pdf)/gi,
-    (match, prefix, middle, suffix) => {
-        return `${prefix}image/upload/fl_attachment/${suffix}`;
-    }
+  // PDF, завантажені в Cloudinary як `image`, віддаються для перегляду
+  // в браузері; fl_attachment змушує їх завантажуватись файлом.
+  // Негативний lookahead робить заміну ідемпотентною.
+  return htmlContent.replace(
+    /(https:\/\/res\.cloudinary\.com\/[^"']+\/)image\/upload\/(?!fl_attachment\/)([^"']+\.pdf)/gi,
+    (_match, prefix: string, suffix: string) =>
+      `${prefix}image/upload/fl_attachment/${suffix}`,
   );
-
-  return content;
 };

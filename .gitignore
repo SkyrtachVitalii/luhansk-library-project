@@ -3,7 +3,8 @@ MongoDB.txt
 
 # Node.js and Package Manager dependencies
 node_modules
-upload
+/upload
+/migration/upload
 /.pnp
 .pnp.*
 .yarn/*
@@ -44,3 +45,12 @@ Thumbs.db
 
 # Vercel deployment files
 .vercel
+
+# Agents
+.agents/
+skills-lock.json
+
+# Others
+/server_old/
+client/AGENTS.md
+client/CLAUDE.md

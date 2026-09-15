@@ -1,41 +1,19 @@
-"use client";
-
-import SafeHTML from '@/components/SafeHTML/SafeHTML';
-import { useGetPostsQuery } from '@/lib/redux/services/postsApi';
-import Preloader from '@/components/Preloader/Preloader';
-import AsideMenu from '@/components/AsideMenu/AsideMenu';
+import type { Metadata } from 'next';
+import ContentPage from '@/components/ContentPage/ContentPage';
 import { librarianSidebarMenu } from '@/config/menus';
 
-export default function AboutPage() {
-  const { data, isLoading, error } = useGetPostsQuery({
-    category: 'methods', // <--- ЗМІНИЛИ КАТЕГОРІЮ
-    lang: 'uk',
-    limit: 1,
-  });
+export const metadata: Metadata = {
+  title: 'Методична допомога',
+  description:
+    'Мандрівна бібліотека як додатковий формат роботи. Мандрівними ми називаємо бібліотеки, що не прив’язані до однієї локації і готові наблизити свої послуги до потенційних клієнтів. Ці поради покликані розказати, у чому переваги мандрівних форматів та як їх застосовувати.',
+};
 
-  const post = data?.data?.[0];
-
-  if (error) return <div className="container py-10 text-red-500">Помилка.</div>;
-
+export default function MethodsPage() {
   return (
-    <Preloader isLoading={isLoading} type="local">
-      <div className="container py-10">
-        <div className="layout-grid">
-          
-          <AsideMenu items={librarianSidebarMenu} />
-
-          <div className="layout-content content-body">
-            {post ? (
-              <>
-                <SafeHTML html={post.content} />
-              </>
-            ) : (
-              !isLoading && <p>Інформація про бібліотеку готується до публікації.</p>
-            )}
-          </div>
-
-        </div>
-      </div>
-    </Preloader>
+    <ContentPage
+      category="methods"
+      menu={librarianSidebarMenu}
+      emptyMessage="Методичні матеріали готуються до публікації."
+    />
   );
 }

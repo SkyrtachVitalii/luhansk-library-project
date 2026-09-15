@@ -1,41 +1,19 @@
-"use client";
-
-import SafeHTML from '@/components/SafeHTML/SafeHTML';
-import { useGetPostsQuery } from '@/lib/redux/services/postsApi';
-import Preloader from '@/components/Preloader/Preloader';
-import AsideMenu from '@/components/AsideMenu/AsideMenu';
+import type { Metadata } from 'next';
+import ContentPage from '@/components/ContentPage/ContentPage';
 import { projectsMenuItems } from '@/config/menus';
 
-export default function Projects() {
-  const { data, isLoading, error } = useGetPostsQuery({
-    category: 'projects', // <--- ЗМІНИЛИ КАТЕГОРІЮ
-    lang: 'uk',
-    limit: 1,
-  });
+export const metadata: Metadata = {
+  title: 'Проєкти',
+  description:
+    'Проєктне життя Good Library розділилося на «до» і «після». Етап «до» — це період 2016–2021 років, так зване нове життя у Старобільську, де за 5 років втілили понад 30 проєктів різного штибу. Етап «після» — життя впродовж великої війни у форматі мандрівної бібліотеки.',
+};
 
-  const post = data?.data?.[0];
-
-  if (error) return <div className="container py-10 text-red-500">Помилка.</div>;
-
+export default function ProjectsPage() {
   return (
-    <Preloader isLoading={isLoading} type="local">
-      <div className="container py-10">
-        <div className="layout-grid">
-          
-          <AsideMenu items={projectsMenuItems} />
-
-          <div className="layout-content content-body">
-            {post ? (
-              <>
-                <SafeHTML html={post.content} />
-              </>
-            ) : (
-              !isLoading && <p>Інформація про бібліотеку готується до публікації.</p>
-            )}
-          </div>
-
-        </div>
-      </div>
-    </Preloader>
+    <ContentPage
+      category="projects"
+      menu={projectsMenuItems}
+      emptyMessage="Інформація про проєкти готується до публікації."
+    />
   );
 }

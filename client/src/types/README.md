@@ -8,8 +8,8 @@
 
 | Файл | Опис типів |
 | :--- | :--- |
-| **`post.types.ts`** | **`IPost`**: Модель статті/новини (включає `_id`, `title`, `content`, `oldId`, `lang`, `categories`, `createdDate`, `sections`, `media`).<br>**`IPostSection`**, **`IPostMedia`**: Вкладені секції та медіафайли Cloudinary. |
-| **`user.types.ts`** | **`IUser`**: Повна модель користувача системи.<br>**`tableUserData`**: Полегшений інтерфейс для відображення в таблиці адмін-панелі.<br>**`SessionPayload`**: Об'єкт поточного авторизованого користувача.<br>**`UserRole`**: Ролі користувачів (`"user" \| "manager" \| "admin"`). |
+| **`post.types.ts`** | **`IPost`**: пост з Prisma/Postgres (`id: number`, `oldId`, `lang`, `category`, `createdAt`). `getPostUrl()` будує канонічну адресу. **`PostLang`**, **`PostCategory`**: закриті переліки. |
+| **`user.types.ts`** | **`IUser`**: користувач без `passwordHash` (`id: number`). **`tableUserData`**: рядок таблиці адмінки. **`SessionPayload`**: JWT (`userId: number`). **`UserRole`**: `"user" \| "manager" \| "admin"`. |
 | **`layout.types.ts`** | Типи пропсів для макетів та компонентів навігації. |
 | **`theme.types.ts`** | Типи для перемикання теми оформлення (`"light" \| "dark"`). |
 | **`preloader.types.ts`** | Стейт та пропси анімованого прелоадера. |
