@@ -1,3 +1,5 @@
+import { PostStatus } from '@prisma/client';
+
 export type CoverMode = 'none' | 'image' | 'slider';
 
 export type SliderEffect = 'slide' | 'fade' | 'coverflow' | 'cards';
@@ -63,3 +65,22 @@ export const STATIC_PAGE_CATEGORIES: ReadonlySet<string> = new Set([
 ]);
 
 export const ALLOWED_POST_LANGS = ['uk', 'en'] as const;
+
+export const ADMIN_POST_STATUS_FILTER = {
+  all: 'all',
+  draft: PostStatus.draft,
+  scheduled: 'scheduled',
+  published: PostStatus.published,
+  archived: PostStatus.archived,
+} as const;
+
+export type AdminPostStatusFilter =
+  (typeof ADMIN_POST_STATUS_FILTER)[keyof typeof ADMIN_POST_STATUS_FILTER];
+
+export const ADMIN_POST_STATUS_FILTERS: readonly AdminPostStatusFilter[] =
+  Object.values(ADMIN_POST_STATUS_FILTER);
+
+export const isAdminPostStatusFilter = (
+  value: string,
+): value is AdminPostStatusFilter =>
+  (ADMIN_POST_STATUS_FILTERS as readonly string[]).includes(value);

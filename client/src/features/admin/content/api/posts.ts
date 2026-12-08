@@ -25,6 +25,7 @@ export interface SavePostPayload {
   tags?: string[];
   status?: PostStatus;
   showOnHome?: boolean;
+  publishedAt?: string | null;
 }
 
 export type UpdatePostPayload = Partial<SavePostPayload>;

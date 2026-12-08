@@ -27,6 +27,12 @@ import {
   STATIC_PAGE_CATEGORIES,
 } from "@/types";
 import { adminPostsApi } from "../api/posts";
+import {
+  fromDateTimeLocalInputValue,
+  getDefaultScheduledLocalValue,
+  getLocalTimeZoneLabel,
+  isIsoInFuture,
+} from "../utils/post-schedule";
 import styles from "./CardCoverStudio.module.scss";
 
 export interface PostMetaState {
@@ -37,6 +43,7 @@ export interface PostMetaState {
   lang: PostLang;
   status: PostStatus;
   showOnHome: boolean;
+  publishedAtLocal: string;
   author: string;
   tags: string[];
   coverConfig: PostCoverConfig;
@@ -181,6 +188,12 @@ export default function CardCoverStudio({
   };
 
   const showInList = value.coverConfig.showInList !== false;
+  const resolvedPublishedIso = fromDateTimeLocalInputValue(
+    value.publishedAtLocal,
+  );
+  const isCustomDateMode = value.publishedAtLocal.trim() !== "";
+  const isScheduledDate = isIsoInFuture(resolvedPublishedIso);
+  const previewDateIso = resolvedPublishedIso ?? new Date().toISOString();
 
   return (
     <div className={styles.studioGrid}>
@@ -296,6 +309,70 @@ export default function CardCoverStudio({
               }}
               placeholder="knyzhkova-vystavka-2026"
             />
+          </div>
+
+          <div className={styles.field}>
+            <div className={styles.labelRow}>
+              <label className={styles.label} htmlFor="post-published-at">
+                Дата та час публікації
+              </label>
+              <span
+                className="text-xs text-[var(--muted-foreground)]"
+                suppressHydrationWarning
+              >
+                Часовий пояс: {getLocalTimeZoneLabel()}
+              </span>
+            </div>
+
+            <div className={styles.scheduleModeTabs}>
+              <button
+                type="button"
+                className={`${styles.modeTab} ${
+                  !isCustomDateMode ? styles.modeTabActive : ""
+                }`}
+                onClick={() => patchMeta({ publishedAtLocal: "" })}
+              >
+                Одразу (поточний час)
+              </button>
+              <button
+                type="button"
+                className={`${styles.modeTab} ${
+                  isCustomDateMode ? styles.modeTabActive : ""
+                }`}
+                onClick={() =>
+                  patchMeta({
+                    publishedAtLocal: isCustomDateMode
+                      ? value.publishedAtLocal
+                      : getDefaultScheduledLocalValue(),
+                  })
+                }
+              >
+                За розкладом або своя дата
+              </button>
+            </div>
+
+            {isCustomDateMode ? (
+              <div className="flex flex-col gap-1.5">
+                <input
+                  id="post-published-at"
+                  type="datetime-local"
+                  className={styles.input}
+                  value={value.publishedAtLocal}
+                  onChange={(e) =>
+                    patchMeta({ publishedAtLocal: e.target.value })
+                  }
+                />
+                <p className="text-xs text-[var(--muted-foreground)]">
+                  {isScheduledDate
+                    ? "Запланована публікація: пост з'явиться на сайті автоматично у вказаний час (затримка ISR-кешу до 5 хв)."
+                    : "Пост буде доступний одразу після публікації з вказаною датою в хронології."}
+                </p>
+              </div>
+            ) : (
+              <p className="text-xs text-[var(--muted-foreground)]">
+                Дата публікації зафіксується автоматично в момент натискання «Опублікувати».
+              </p>
+            )}
           </div>
 
           <label className="inline-flex items-center gap-2 text-sm cursor-pointer">
@@ -498,7 +575,71 @@ export default function CardCoverStudio({
                 </div>
 
                 <div className="flex items-end gap-3 pb-1">
-                  <label className="inline-flex items-center gap-2 text-sm cursor-pointer">
+                  <div className={styles.field}>
+            <div className={styles.labelRow}>
+              <label className={styles.label} htmlFor="post-published-at">
+                Дата та час публікації
+              </label>
+              <span
+                className="text-xs text-[var(--muted-foreground)]"
+                suppressHydrationWarning
+              >
+                Часовий пояс: {getLocalTimeZoneLabel()}
+              </span>
+            </div>
+
+            <div className={styles.scheduleModeTabs}>
+              <button
+                type="button"
+                className={`${styles.modeTab} ${
+                  !isCustomDateMode ? styles.modeTabActive : ""
+                }`}
+                onClick={() => patchMeta({ publishedAtLocal: "" })}
+              >
+                Одразу (поточний час)
+              </button>
+              <button
+                type="button"
+                className={`${styles.modeTab} ${
+                  isCustomDateMode ? styles.modeTabActive : ""
+                }`}
+                onClick={() =>
+                  patchMeta({
+                    publishedAtLocal: isCustomDateMode
+                      ? value.publishedAtLocal
+                      : getDefaultScheduledLocalValue(),
+                  })
+                }
+              >
+                За розкладом або своя дата
+              </button>
+            </div>
+
+            {isCustomDateMode ? (
+              <div className="flex flex-col gap-1.5">
+                <input
+                  id="post-published-at"
+                  type="datetime-local"
+                  className={styles.input}
+                  value={value.publishedAtLocal}
+                  onChange={(e) =>
+                    patchMeta({ publishedAtLocal: e.target.value })
+                  }
+                />
+                <p className="text-xs text-[var(--muted-foreground)]">
+                  {isScheduledDate
+                    ? "Запланована публікація: пост з'явиться на сайті автоматично у вказаний час (затримка ISR-кешу до 5 хв)."
+                    : "Пост буде доступний одразу після публікації з вказаною датою в хронології."}
+                </p>
+              </div>
+            ) : (
+              <p className="text-xs text-[var(--muted-foreground)]">
+                Дата публікації зафіксується автоматично в момент натискання «Опублікувати».
+              </p>
+            )}
+          </div>
+
+          <label className="inline-flex items-center gap-2 text-sm cursor-pointer">
                     <input
                       type="checkbox"
                       checked={Boolean(value.coverConfig.autoplay)}
@@ -638,8 +779,8 @@ export default function CardCoverStudio({
           <h3 className={styles.previewTitle}>
             {value.title.trim() || "Заголовок публікації"}
           </h3>
-          <span className={styles.previewDate}>
-            {new Date().toLocaleDateString("uk-UA")}
+          <span className={styles.previewDate} suppressHydrationWarning>
+            {new Date(previewDateIso).toLocaleDateString("uk-UA")}
           </span>
 
           {showInList &&

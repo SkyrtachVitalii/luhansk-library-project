@@ -2,7 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import AdminAllPosts from './AdminAllPosts';
 import { adminPostsApi } from '../api/posts';
-import { IPost } from '@/types';
+import { ADMIN_POST_STATUS_FILTER, IPost } from '@/types';
 
 const pushMock = jest.fn();
 const refreshMock = jest.fn();
@@ -119,5 +119,51 @@ describe('AdminAllPosts', () => {
     });
 
     confirmSpy.mockRestore();
+  });
+
+  it('renders scheduled post with badge, hides external link, supports publish-now and scheduled filter', async () => {
+    const scheduledPost: IPost = {
+      ...samplePosts[0],
+      id: 42,
+      title: 'Запланована новина',
+      status: 'published',
+      publishedAt: '2099-05-01T10:30:00.000Z',
+    };
+
+    (adminPostsApi.updatePost as jest.Mock).mockResolvedValue({
+      ...scheduledPost,
+      publishedAt: '2026-12-08T12:00:00.000Z',
+    });
+
+    render(
+      <AdminAllPosts
+        initialPosts={[scheduledPost]}
+        currentPage={1}
+        totalPages={1}
+        totalPosts={1}
+        initialFilters={{ search: '', category: '', status: 'all', lang: '' }}
+      />,
+    );
+
+    expect(screen.getByText('Вихід за розкладом')).toBeInTheDocument();
+    expect(screen.queryByTitle('Переглянути на сайті')).not.toBeInTheDocument();
+
+    // Status filter includes "Заплановані"
+    fireEvent.change(screen.getByLabelText('Фільтр статусу'), {
+      target: { value: ADMIN_POST_STATUS_FILTER.scheduled },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Застосувати' }));
+    expect(pushMock).toHaveBeenCalledWith('/admin/all-posts?status=scheduled');
+
+    // Quick publish now
+    fireEvent.click(
+      screen.getByRole('button', { name: /Опублікувати зараз/i }),
+    );
+    await waitFor(() => {
+      expect(adminPostsApi.updatePost).toHaveBeenCalledWith(42, {
+        status: 'published',
+        publishedAt: expect.any(String) as string,
+      });
+    });
   });
 });

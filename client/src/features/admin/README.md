@@ -12,9 +12,10 @@
 - **`content/`** — блоковий редактор та керування постами (для ролей `admin` і `manager`):
   - **`api/posts.ts`** (`adminPostsApi`: `createPost`, `updatePost`, `deletePost`, `uploadMedia`, `fetchLinkPreview`) та **`api/posts.server.ts`** (`getAdminPosts`, `getAdminPostById`)
   - **`editor/`** — ізольований Tiptap v3 редактор (`PostEditorCanvas`, `EditorToolbar`, `BlockAnimation`, `InlineSliderNode`, `LinkPreviewNode`, `CalloutNode`, `AccordionNode`, `CtaButtonNode`, `DocumentCardNode`, `slash-commands.ts` із точкою розширення під AI-команди)
-  - **`components/PostEditorWorkspace.tsx`** — робочий простір створення/редагування постів (з підтримкою безпечного режиму для `legacy_html`)
-  - **`components/CardCoverStudio.tsx`** — налаштування картки стрічки, тегів, slug і банера/слайдера Swiper із живим прев'ю
-  - **`components/AdminAllPosts.tsx`** — таблиця керування постами з фільтрами, швидким перемикачем статусу та видаленням
+  - **`components/PostEditorWorkspace.tsx`** — робочий простір створення/редагування постів (з підтримкою безпечного режиму для `legacy_html`, індикатором розкладу в шапці та динамічною кнопкою відкладеної публікації)
+  - **`components/CardCoverStudio.tsx`** — налаштування картки стрічки, дати й часу публікації (одразу / за розкладом / своя дата), тегів, slug і банера/слайдера Swiper із живим прев'ю
+  - **`components/AdminAllPosts.tsx`** — таблиця керування постами з фільтрами (включно з `scheduled` — заплановані), швидким перемикачем статусу, кнопкою «Опублікувати зараз» та видаленням
+  - **`utils/post-schedule.ts`** — утиліти конвертації локального часу (`datetime-local`) ↔ ISO-8601 UTC та перевірки запланованих публікацій
 - **`media/`** — Медіатека Cloudinary (для ролей `admin` і `manager`):
   - **`api/media.ts`** (`adminMediaApi`, `MediaInUseError`)
   - **`components/MediaLibraryPanel.tsx`** — перегляд, пошук, фільтри за типом/папкою, drag-and-drop завантаження, безпечне видалення (з попередженням про використання в постах) та синхронізація Cloudinary (тільки `admin`)

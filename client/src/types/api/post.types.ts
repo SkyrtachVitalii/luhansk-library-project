@@ -92,7 +92,41 @@ export const POST_CATEGORY_LABELS: Record<PostCategory, string> = {
   test: 'Архів: test',
 };
 
-export type PostStatus = 'draft' | 'published' | 'archived';
+export const POST_STATUS = {
+  draft: 'draft',
+  published: 'published',
+  archived: 'archived',
+} as const;
+export type PostStatus = (typeof POST_STATUS)[keyof typeof POST_STATUS];
+
+export const ADMIN_POST_STATUS_FILTER = {
+  all: 'all',
+  ...POST_STATUS,
+  scheduled: 'scheduled',
+} as const;
+export type AdminPostStatusFilter =
+  (typeof ADMIN_POST_STATUS_FILTER)[keyof typeof ADMIN_POST_STATUS_FILTER];
+
+export const ADMIN_POST_STATUS_FILTERS: readonly AdminPostStatusFilter[] = [
+  ADMIN_POST_STATUS_FILTER.all,
+  ADMIN_POST_STATUS_FILTER.published,
+  ADMIN_POST_STATUS_FILTER.scheduled,
+  ADMIN_POST_STATUS_FILTER.draft,
+  ADMIN_POST_STATUS_FILTER.archived,
+];
+
+export const ADMIN_POST_STATUS_LABELS: Record<AdminPostStatusFilter, string> = {
+  [ADMIN_POST_STATUS_FILTER.all]: 'Усі статуси',
+  [ADMIN_POST_STATUS_FILTER.published]: 'Опубліковані',
+  [ADMIN_POST_STATUS_FILTER.scheduled]: 'Заплановані',
+  [ADMIN_POST_STATUS_FILTER.draft]: 'Чернетки',
+  [ADMIN_POST_STATUS_FILTER.archived]: 'Архів',
+};
+
+export const isAdminPostStatusFilter = (
+  value: string,
+): value is AdminPostStatusFilter =>
+  (ADMIN_POST_STATUS_FILTERS as readonly string[]).includes(value);
 export type PostContentFormat = 'legacy_html' | 'tiptap_json';
 export type CoverMode = 'none' | 'image' | 'slider';
 export type SliderEffect = 'slide' | 'fade' | 'coverflow' | 'cards';

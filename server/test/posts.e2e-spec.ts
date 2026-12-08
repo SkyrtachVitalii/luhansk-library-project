@@ -12,6 +12,7 @@ import {
   MockPrismaService,
 } from '../src/prisma/prisma.mock';
 import { setupApp } from '../src/setup-app';
+import { ADMIN_POST_STATUS_FILTER } from '../src/posts/types/post-content.types';
 
 interface PaginatedPostsBody {
   data: Array<
@@ -121,8 +122,13 @@ describe('PostsController (e2e)', () => {
       expect(body.numberOfPages).toBe(3);
       expect(body.totalPosts).toBe(12);
       expect(mockPrisma.post.findMany).toHaveBeenCalledWith({
-        where: { status: PostStatus.published, category: 'news', lang: 'en' },
-        orderBy: { createdAt: 'desc' },
+        where: {
+          status: PostStatus.published,
+          publishedAt: { lte: expect.any(Date) as Date },
+          category: 'news',
+          lang: 'en',
+        },
+        orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
         take: 5,
         skip: 5,
       });
@@ -139,8 +145,11 @@ describe('PostsController (e2e)', () => {
       const body = res.body as PaginatedPostsBody;
       expect(body.currentPage).toBe(1);
       expect(mockPrisma.post.findMany).toHaveBeenCalledWith({
-        where: { status: PostStatus.published },
-        orderBy: { createdAt: 'desc' },
+        where: {
+          status: PostStatus.published,
+          publishedAt: { lte: expect.any(Date) as Date },
+        },
+        orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
         take: 100,
         skip: 0,
       });
@@ -276,6 +285,69 @@ describe('PostsController (e2e)', () => {
         .delete('/api/posts/10')
         .set('Authorization', `Bearer ${token}`)
         .expect(200);
+    });
+
+    it('supports scheduled future publishedAt, status=scheduled admin filter, and resetting publishedAt to null', async () => {
+      const token = await sign('admin');
+      const futureIso = '2099-06-01T12:00:00.000Z';
+      const scheduledPost = makePost({
+        id: 22,
+        slug: 'scheduled-event',
+        title: 'Запланована подія',
+        status: PostStatus.published,
+        publishedAt: new Date(futureIso),
+      });
+      mockPrisma.post.create.mockResolvedValue(scheduledPost);
+
+      const createRes = await request(app.getHttpServer())
+        .post('/api/posts')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          title: 'Запланована подія',
+          content: '<p>Опис події</p>',
+          category: 'news',
+          status: 'published',
+          publishedAt: futureIso,
+        })
+        .expect(201);
+
+      expect((createRes.body as { publishedAt: string }).publishedAt).toBe(
+        futureIso,
+      );
+
+      mockPrisma.post.count.mockResolvedValue(1);
+      mockPrisma.post.findMany.mockResolvedValue([scheduledPost]);
+      await request(app.getHttpServer())
+        .get(`/api/posts/admin?status=${ADMIN_POST_STATUS_FILTER.scheduled}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      expect(mockPrisma.post.findMany).toHaveBeenLastCalledWith({
+        where: {
+          status: PostStatus.published,
+          publishedAt: { gt: expect.any(Date) as Date },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 7,
+        skip: 0,
+      });
+
+      mockPrisma.post.findUnique.mockResolvedValue(scheduledPost);
+      mockPrisma.post.update.mockResolvedValue({
+        ...scheduledPost,
+        publishedAt: new Date(),
+      });
+      await request(app.getHttpServer())
+        .patch('/api/posts/22')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ publishedAt: null })
+        .expect(200);
+
+      await request(app.getHttpServer())
+        .patch('/api/posts/22')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ publishedAt: 'not-a-date' })
+        .expect(400);
     });
 
     it('rejects unsafe javascript: URLs inside contentJson with 400', async () => {

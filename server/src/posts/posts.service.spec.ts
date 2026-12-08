@@ -2,7 +2,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Post, PostContentFormat, PostStatus, Role } from '@prisma/client';
-import { MAX_POSTS_LIMIT, PostsService } from './posts.service';
+import {
+  ADMIN_POST_STATUS_FILTER,
+  MAX_POSTS_LIMIT,
+  PostsService,
+} from './posts.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   createMockPrismaService,
@@ -169,10 +173,95 @@ describe('PostsService', () => {
         }),
       ).rejects.toThrow(BadRequestException);
     });
+
+    it('should support scheduled future publishedAt, backdated past publishedAt, and draft with preserved publishedAt', async () => {
+      const futureIso = '2099-05-01T10:30:00.000Z';
+      prisma.post.create.mockResolvedValueOnce(
+        makePost({
+          status: PostStatus.published,
+          publishedAt: new Date(futureIso),
+        }),
+      );
+
+      await service.create({
+        title: 'Запланований пост',
+        content: '<p>Анонс</p>',
+        category: 'news',
+        author: 'Admin',
+        status: PostStatus.published,
+        publishedAt: futureIso,
+      });
+
+      expect(prisma.post.create).toHaveBeenLastCalledWith({
+        data: expect.objectContaining({
+          status: PostStatus.published,
+          publishedAt: new Date(futureIso),
+        }) as Record<string, unknown>,
+      });
+
+      const pastIso = '2020-01-15T08:00:00.000Z';
+      prisma.post.create.mockResolvedValueOnce(
+        makePost({
+          status: PostStatus.published,
+          publishedAt: new Date(pastIso),
+        }),
+      );
+
+      await service.create({
+        title: 'Пост із минулою датою',
+        content: '<p>Історія</p>',
+        category: 'news',
+        author: 'Admin',
+        status: PostStatus.published,
+        publishedAt: pastIso,
+      });
+
+      expect(prisma.post.create).toHaveBeenLastCalledWith({
+        data: expect.objectContaining({
+          status: PostStatus.published,
+          publishedAt: new Date(pastIso),
+        }) as Record<string, unknown>,
+      });
+
+      prisma.post.create.mockResolvedValueOnce(
+        makePost({
+          status: PostStatus.draft,
+          publishedAt: new Date(futureIso),
+        }),
+      );
+
+      await service.create({
+        title: 'Чернетка з датою',
+        content: '<p>Чернетка</p>',
+        category: 'news',
+        author: 'Admin',
+        status: PostStatus.draft,
+        publishedAt: futureIso,
+      });
+
+      expect(prisma.post.create).toHaveBeenLastCalledWith({
+        data: expect.objectContaining({
+          status: PostStatus.draft,
+          publishedAt: new Date(futureIso),
+        }) as Record<string, unknown>,
+      });
+    });
+
+    it('should reject invalid publishedAt date string on create', async () => {
+      await expect(
+        service.create({
+          title: 'Bad Date',
+          content: '<p>Body</p>',
+          category: 'news',
+          author: 'Admin',
+          publishedAt: 'not-a-date',
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
   });
 
   describe('findAll', () => {
-    it('should return only published posts with category, lang, tag, and homeOnly filters', async () => {
+    it('should return only published posts with publishedAt <= now, filters, and publishedAt DESC sort', async () => {
       const posts = [makePost()];
       prisma.post.count.mockResolvedValue(15);
       prisma.post.findMany.mockResolvedValue(posts);
@@ -194,6 +283,7 @@ describe('PostsService', () => {
       expect(prisma.post.count).toHaveBeenCalledWith({
         where: {
           status: PostStatus.published,
+          publishedAt: { lte: expect.any(Date) as Date },
           category: 'news',
           lang: 'uk',
           tags: { has: 'виставка' },
@@ -210,11 +300,12 @@ describe('PostsService', () => {
       expect(prisma.post.findMany).toHaveBeenCalledWith({
         where: expect.objectContaining({
           status: PostStatus.published,
+          publishedAt: { lte: expect.any(Date) as Date },
           showOnHome: true,
           lang: 'uk',
           category: { notIn: expect.any(Array) as string[] },
         }) as Record<string, unknown>,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
         take: 7,
         skip: 0,
       });
@@ -233,10 +324,50 @@ describe('PostsService', () => {
       });
       expect(hugeLimitResult.currentPage).toBe(2);
       expect(prisma.post.findMany).toHaveBeenLastCalledWith({
-        where: { status: PostStatus.published },
-        orderBy: { createdAt: 'desc' },
+        where: {
+          status: PostStatus.published,
+          publishedAt: { lte: expect.any(Date) as Date },
+        },
+        orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
         take: MAX_POSTS_LIMIT,
         skip: MAX_POSTS_LIMIT,
+      });
+    });
+  });
+
+  describe('findAllAdmin', () => {
+    it('filters scheduled posts with publishedAt > now and live published with publishedAt <= now', async () => {
+      prisma.post.count.mockResolvedValue(1);
+      prisma.post.findMany.mockResolvedValue([makePost()]);
+
+      await service.findAllAdmin({
+        status: ADMIN_POST_STATUS_FILTER.scheduled,
+        page: 1,
+        limit: 20,
+      });
+      expect(prisma.post.findMany).toHaveBeenLastCalledWith({
+        where: {
+          status: PostStatus.published,
+          publishedAt: { gt: expect.any(Date) as Date },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+        skip: 0,
+      });
+
+      await service.findAllAdmin({
+        status: PostStatus.published,
+        page: 1,
+        limit: 20,
+      });
+      expect(prisma.post.findMany).toHaveBeenLastCalledWith({
+        where: {
+          status: PostStatus.published,
+          publishedAt: { lte: expect.any(Date) as Date },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+        skip: 0,
       });
     });
   });
@@ -252,10 +383,18 @@ describe('PostsService', () => {
 
       expect(result).toEqual(modernPost);
       expect(prisma.post.findFirst).toHaveBeenNthCalledWith(1, {
-        where: { oldId: 850, status: PostStatus.published },
+        where: {
+          oldId: 850,
+          status: PostStatus.published,
+          publishedAt: { lte: expect.any(Date) as Date },
+        },
       });
       expect(prisma.post.findFirst).toHaveBeenNthCalledWith(2, {
-        where: { id: 850, status: PostStatus.published },
+        where: {
+          id: 850,
+          status: PostStatus.published,
+          publishedAt: { lte: expect.any(Date) as Date },
+        },
       });
     });
 
@@ -267,7 +406,11 @@ describe('PostsService', () => {
 
       expect(result).toEqual(post);
       expect(prisma.post.findFirst).toHaveBeenCalledWith({
-        where: { slug: 'knyzhkova-vystavka', status: PostStatus.published },
+        where: {
+          slug: 'knyzhkova-vystavka',
+          status: PostStatus.published,
+          publishedAt: { lte: expect.any(Date) as Date },
+        },
       });
     });
 
@@ -281,7 +424,7 @@ describe('PostsService', () => {
   });
 
   describe('update & remove', () => {
-    it('updates post metadata and sets publishedAt when publishing draft', async () => {
+    it('updates post metadata and sets publishedAt when publishing draft without date', async () => {
       const draft = makePost({
         id: 12,
         status: PostStatus.draft,
@@ -311,6 +454,65 @@ describe('PostsService', () => {
       });
     });
 
+    it('preserves saved future publishedAt when publishing a scheduled draft without new date', async () => {
+      const scheduledDate = new Date('2099-06-01T09:00:00.000Z');
+      const draftWithDate = makePost({
+        id: 13,
+        status: PostStatus.draft,
+        publishedAt: scheduledDate,
+      });
+      prisma.post.findUnique.mockResolvedValue(draftWithDate);
+      prisma.post.update.mockResolvedValue({
+        ...draftWithDate,
+        status: PostStatus.published,
+      });
+
+      await service.update(13, { status: PostStatus.published });
+
+      const callArgs = prisma.post.update.mock.calls[0][0] as {
+        data: Record<string, unknown>;
+      };
+      expect(callArgs.data.status).toBe(PostStatus.published);
+      expect(callArgs.data.publishedAt).toBeUndefined();
+    });
+
+    it('handles publishedAt: null by resetting to now for published and null for draft', async () => {
+      const scheduled = makePost({
+        id: 14,
+        status: PostStatus.published,
+        publishedAt: new Date('2099-06-01T09:00:00.000Z'),
+      });
+      prisma.post.findUnique.mockResolvedValueOnce(scheduled);
+      prisma.post.update.mockResolvedValueOnce(scheduled);
+
+      await service.update(14, { publishedAt: null });
+      expect(prisma.post.update).toHaveBeenLastCalledWith({
+        where: { id: 14 },
+        data: { publishedAt: expect.any(Date) as Date },
+      });
+
+      const draft = makePost({
+        id: 15,
+        status: PostStatus.draft,
+        publishedAt: new Date('2099-06-01T09:00:00.000Z'),
+      });
+      prisma.post.findUnique.mockResolvedValueOnce(draft);
+      prisma.post.update.mockResolvedValueOnce({ ...draft, publishedAt: null });
+
+      await service.update(15, { publishedAt: null });
+      expect(prisma.post.update).toHaveBeenLastCalledWith({
+        where: { id: 15 },
+        data: { publishedAt: null },
+      });
+    });
+
+    it('rejects invalid publishedAt on update', async () => {
+      prisma.post.findUnique.mockResolvedValueOnce(makePost({ id: 16 }));
+      await expect(
+        service.update(16, { publishedAt: 'invalid-date' }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
     it('deletes post by id or throws NotFoundException', async () => {
       prisma.post.findUnique.mockResolvedValueOnce(null);
       await expect(service.remove(404)).rejects.toThrow(NotFoundException);
@@ -327,7 +529,7 @@ describe('PostsService', () => {
   });
 
   describe('findOneOld', () => {
-    it('should throw NotFoundException if post not found or not published', async () => {
+    it('should throw NotFoundException if post not found, draft, or scheduled for future', async () => {
       prisma.post.findUnique.mockResolvedValueOnce(null);
       await expect(service.findOneOld(999)).rejects.toThrow(
         new NotFoundException('Пост не знайдено'),
@@ -337,6 +539,28 @@ describe('PostsService', () => {
         makePost({ oldId: 123, status: PostStatus.draft }),
       );
       await expect(service.findOneOld(123)).rejects.toThrow(
+        new NotFoundException('Пост не знайдено'),
+      );
+
+      prisma.post.findUnique.mockResolvedValueOnce(
+        makePost({
+          oldId: 124,
+          status: PostStatus.published,
+          publishedAt: new Date('2099-01-01T00:00:00.000Z'),
+        }),
+      );
+      await expect(service.findOneOld(124)).rejects.toThrow(
+        new NotFoundException('Пост не знайдено'),
+      );
+
+      prisma.post.findUnique.mockResolvedValueOnce(
+        makePost({
+          oldId: 125,
+          status: PostStatus.published,
+          publishedAt: null,
+        }),
+      );
+      await expect(service.findOneOld(125)).rejects.toThrow(
         new NotFoundException('Пост не знайдено'),
       );
     });

@@ -10,7 +10,8 @@ import { BACKEND_URL, FETCH_TIMEOUT_MS } from './config';
 
 const REVALIDATE = {
   archive: 60 * 60 * 24,
-  list: 60 * 60,
+  list: 60 * 5,
+  post: 60 * 5,
 } as const;
 
 const isDevelopment = process.env.NODE_ENV === 'development';
@@ -151,7 +152,7 @@ export const postsServerApi = {
     try {
       const res = await fetch(
         `${BACKEND_URL}/api/posts/by-slug/${encodeURIComponent(slugOrId)}`,
-        requestInit(REVALIDATE.archive, undefined, undefined, [`post:${slugOrId}`]),
+        requestInit(REVALIDATE.post, undefined, undefined, [`post:${slugOrId}`]),
       );
 
       if (!res.ok) return null;

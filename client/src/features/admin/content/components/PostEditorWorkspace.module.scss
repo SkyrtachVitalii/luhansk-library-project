@@ -66,6 +66,32 @@
   gap: 10px;
 }
 
+.schedulePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px dashed var(--border);
+  background-color: var(--background);
+  color: var(--muted-foreground);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--accent-color1);
+    color: var(--foreground);
+  }
+}
+
+.schedulePillActive {
+  border-style: solid;
+  border-color: var(--btn-info-hover-bg);
+  background-color: var(--btn-info-bg);
+  color: var(--btn-info-text);
+}
+
 .btn {
   display: inline-flex;
   align-items: center;

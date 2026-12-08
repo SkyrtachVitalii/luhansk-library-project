@@ -3,9 +3,12 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Edit, ExternalLink, Plus, Trash2 } from "lucide-react";
+import { Edit, ExternalLink, Plus, Send, Trash2 } from "lucide-react";
 import Pagination from "@/components/Pagination/Pagination";
 import {
+  ADMIN_POST_STATUS_FILTER,
+  ADMIN_POST_STATUS_FILTERS,
+  ADMIN_POST_STATUS_LABELS,
   getPostUrl,
   IPost,
   POST_CATEGORIES,
@@ -13,6 +16,7 @@ import {
   PostStatus,
 } from "@/types";
 import { adminPostsApi } from "../api/posts";
+import { formatAdminDateTime, isPostScheduled } from "../utils/post-schedule";
 import styles from "./AdminAllPosts.module.scss";
 
 interface AdminAllPostsProps {
@@ -52,7 +56,7 @@ export default function AdminAllPosts({
     const params = new URLSearchParams();
     if (search.trim()) params.set("search", search.trim());
     if (category) params.set("category", category);
-    if (status && status !== "all") params.set("status", status);
+    if (status && status !== ADMIN_POST_STATUS_FILTER.all) params.set("status", status);
     if (lang) params.set("lang", lang);
     if (targetPage && targetPage > 1) params.set("page", String(targetPage));
     const qs = params.toString();
@@ -78,6 +82,25 @@ export default function AdminAllPosts({
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Не вдалося змінити статус поста",
+      );
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handlePublishNow = async (post: IPost) => {
+    setBusyId(post.id);
+    setError(null);
+    try {
+      const updated = await adminPostsApi.updatePost(post.id, {
+        status: "published",
+        publishedAt: new Date().toISOString(),
+      });
+      setOverrides((prev) => ({ ...prev, [post.id]: updated }));
+      router.refresh();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Не вдалося опублікувати пост",
       );
     } finally {
       setBusyId(null);
@@ -148,10 +171,11 @@ export default function AdminAllPosts({
           className={styles.select}
           aria-label="Фільтр статусу"
         >
-          <option value="all">Усі статуси</option>
-          <option value="published">Опубліковані</option>
-          <option value="draft">Чернетки</option>
-          <option value="archived">Архів</option>
+          {ADMIN_POST_STATUS_FILTERS.map((opt) => (
+            <option key={opt} value={opt}>
+              {ADMIN_POST_STATUS_LABELS[opt]}
+            </option>
+          ))}
         </select>
 
         <select
@@ -199,7 +223,9 @@ export default function AdminAllPosts({
               posts.map((post) => {
                 const isModern = post.contentFormat === "tiptap_json";
                 const isSlider = post.coverConfig?.mode === "slider";
+                const scheduled = isPostScheduled(post);
                 const isPublished = (post.status ?? "published") === "published";
+                const isLivePublished = isPublished && !scheduled;
 
                 return (
                   <tr key={post.id}>
@@ -230,19 +256,36 @@ export default function AdminAllPosts({
                         disabled={busyId === post.id}
                         onClick={() => void handleToggleStatus(post)}
                         className={`${styles.badge} ${
-                          isPublished ? styles.badgePublished : styles.badgeDraft
+                          scheduled
+                            ? styles.badgeScheduled
+                            : isLivePublished
+                              ? styles.badgePublished
+                              : styles.badgeDraft
                         } cursor-pointer`}
-                        title="Натисніть для швидкого перемикання статусу"
+                        title={
+                          scheduled
+                            ? "Натисніть, щоб перевести в чернетку"
+                            : "Натисніть для швидкого перемикання статусу"
+                        }
                       >
-                        {isPublished
-                          ? "Опубліковано"
-                          : post.status === "archived"
-                            ? "Архів"
-                            : "Чернетка"}
+                        {scheduled
+                          ? "Заплановано"
+                          : isLivePublished
+                            ? "Опубліковано"
+                            : post.status === "archived"
+                              ? "Архів"
+                              : "Чернетка"}
                       </button>
                     </td>
                     <td className="whitespace-nowrap">
-                      {new Date(post.createdAt).toLocaleDateString("uk-UA")}
+                      <span suppressHydrationWarning>
+                        {formatAdminDateTime(post.publishedAt || post.createdAt)}
+                      </span>
+                      {scheduled ? (
+                        <div className="text-xs text-[var(--muted-foreground)]">
+                          Вихід за розкладом
+                        </div>
+                      ) : null}
                     </td>
                     <td>
                       <div className={styles.actionsCell}>
@@ -252,7 +295,18 @@ export default function AdminAllPosts({
                         >
                           <Edit size={14} /> Редагувати
                         </Link>
-                        {isPublished ? (
+                        {scheduled ? (
+                          <button
+                            type="button"
+                            disabled={busyId === post.id}
+                            onClick={() => void handlePublishNow(post)}
+                            className={styles.actionBtn}
+                            title="Опублікувати негайно"
+                          >
+                            <Send size={14} /> Опублікувати зараз
+                          </button>
+                        ) : null}
+                        {isLivePublished ? (
                           <Link
                             href={getPostUrl(post)}
                             target="_blank"
