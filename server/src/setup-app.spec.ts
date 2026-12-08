@@ -1,4 +1,5 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import type { NextFunction, Request, Response } from 'express';
 import { resolveCorsOrigin, setupApp } from './setup-app';
 
 describe('setupApp', () => {
@@ -41,6 +42,42 @@ describe('setupApp', () => {
     expect(use).toHaveBeenCalledTimes(2);
     expect(use).toHaveBeenNthCalledWith(1, expect.any(Function));
     expect(use).toHaveBeenNthCalledWith(2, expect.any(Function));
+
+    const helmetMiddleware = (use.mock.calls as Array<[unknown]>)[0][0] as (
+      req: Request,
+      res: Response,
+      next: NextFunction,
+    ) => void;
+
+    const apiHeaders: Record<string, unknown> = {};
+    helmetMiddleware(
+      { path: '/api/health' } as Request,
+      {
+        setHeader: (name: string, value: unknown) => {
+          apiHeaders[name.toLowerCase()] = value;
+        },
+        removeHeader: (name: string) => {
+          delete apiHeaders[name.toLowerCase()];
+        },
+      } as unknown as Response,
+      jest.fn(),
+    );
+    expect(apiHeaders['content-security-policy']).toBeDefined();
+
+    const docsHeaders: Record<string, unknown> = {};
+    helmetMiddleware(
+      { path: '/api/docs' } as Request,
+      {
+        setHeader: (name: string, value: unknown) => {
+          docsHeaders[name.toLowerCase()] = value;
+        },
+        removeHeader: (name: string) => {
+          delete docsHeaders[name.toLowerCase()];
+        },
+      } as unknown as Response,
+      jest.fn(),
+    );
+    expect(docsHeaders['content-security-policy']).toBeUndefined();
   });
 
   it('parses CORS_ORIGINS env var when provided', () => {

@@ -1,5 +1,6 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
+import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 
 const DEV_CORS_ORIGINS = ['http://localhost:3000', 'http://127.0.0.1:3000'];
@@ -26,7 +27,23 @@ export function resolveCorsOrigin(): string[] | boolean {
  */
 export function setupApp(app: INestApplication): void {
   app.setGlobalPrefix('api');
-  app.use(helmet());
+
+  const apiHelmet = helmet();
+  // Swagger UI використовує inline-ініціалізацію та (на Vercel) CDN-асети,
+  // тому послаблюємо CSP/COEP лише для маршрутів документації.
+  const docsHelmet = helmet({
+    contentSecurityPolicy: false,
+    crossOriginEmbedderPolicy: false,
+  });
+
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.path.startsWith('/api/docs')) {
+      docsHelmet(req, res, next);
+      return;
+    }
+    apiHelmet(req, res, next);
+  });
+
   app.enableCors({
     origin: resolveCorsOrigin(),
     credentials: true,

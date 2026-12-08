@@ -6,9 +6,10 @@
 
 ## Архітектура та модулі (`src/`)
 
-- **`main.ts`** — локальна точка входу (`PORT ?? 5000`) з `enableShutdownHooks()` для коректного закриття пулу БД.
-- **`api/index.ts`** — serverless-адаптер для Vercel (`ExpressAdapter` + кешування `serverPromise` зі скиданням при збої холодного старту).
-- **`setup-app.ts`** — спільна конфігурація Express/Nest: префікс `/api`, `helmet()`, CORS (`CORS_ORIGINS`), глобальний `ValidationPipe({ whitelist: true, transform: true })`, `cookie-parser`.
+- **`main.ts`** — локальна точка входу (`PORT ?? 5000`) з `enableShutdownHooks()` для коректного закриття пулу БД та підключенням Swagger (`setupSwagger(app)`).
+- **`api/index.ts`** — serverless-адаптер для Vercel (`ExpressAdapter` + кешування `serverPromise` зі скиданням при збої холодного старту) із підключенням Swagger (`setupSwagger(app)`).
+- **`setup-app.ts`** — спільна конфігурація Express/Nest: префікс `/api`, `helmet()` (з послабленням CSP/COEP лише на `/api/docs*` для Swagger UI), CORS (`CORS_ORIGINS`), глобальний `ValidationPipe({ whitelist: true, transform: true })`, `cookie-parser`.
+- **`swagger.ts`** — OpenAPI 3.0 документація (`@nestjs/swagger`) на маршруті `/api/docs` (JSON: `/api/docs-json`, YAML: `/api/docs-yaml`) зі схемами безпеки Bearer JWT і `httpOnly` cookie `token`, а також завантаженням UI-асетів з CDN у середовищі Vercel (`VERCEL`). Вимкнути можна через `SWAGGER_ENABLED=false`.
 - **`prisma/`** — `PrismaService` з `@prisma/adapter-pg` та `pg.Pool` (`max: 1`, `allowExitOnIdle: true` на Vercel; ліниве підключення на serverless без `$connect()` під час `onModuleInit`; гарантоване закриття пулу в `try/finally` під час `onModuleDestroy`).
 - **`auth/`** — реєстрація (`RegisterDto` без поля `role`), вхід (`httpOnly` `token` cookie + JSON `token`, дефолтний TTL **48 год** через `JWT_EXPIRES_IN`), вихід, `GET /api/auth/me`, захист від brute-force (`ThrottlerGuard` на `/login` та `/register`), спільні типи `JwtPayload`/`AuthenticatedRequest` (`auth.types.ts`), декоратори `@Roles(...)` і `@CurrentUser()`, гварди `AuthGuard`, `RolesGuard`, `ActiveAdminGuard` (жива перевірка актуальної ролі адміна в БД), fail-fast `getJwtSecret()` (`jwt-secret.ts`).
 - **`users/`** — захищений адмін-CRUD (`GET`, `GET /:id`, `POST`, `PATCH /:id`, `DELETE /:id`) із нормалізацією email (lowercase), перехопленням Prisma `P2002`, забороною самовидалення, самозниження ролі та видалення/пониження останнього адміністратора; суворий тип `SafeUser` (`omit: { passwordHash: true }`).
@@ -24,6 +25,7 @@
 | :--- | :--- | :--- |
 | `GET /api` | Публічний | Базовий статус |
 | `GET /api/health` | Публічний | Healthcheck без пробудження Neon |
+| `GET /api/docs` | Публічний (якщо `SWAGGER_ENABLED !== 'false'`) | Інтерактивна документація Swagger UI (специфікація: `/api/docs-json`, `/api/docs-yaml`) |
 | `POST /api/auth/register` | Публічний + `ThrottlerGuard` | Реєстрація читача (`role` примусово `user`) |
 | `POST /api/auth/login` | Публічний + `ThrottlerGuard` | Авторизація, видача JWT (48 год за замовчуванням) та `httpOnly` cookie |
 | `POST /api/auth/logout` | Публічний | Очищення `token` cookie |

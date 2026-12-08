@@ -1,15 +1,33 @@
 import { Controller, Post, Get, Body, Res, UseGuards } from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiCookieAuth,
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiTooManyRequestsResponse,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { AuthService } from './auth.service';
 import { UsersService } from '../users/users.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import {
+  AuthMeResponseDto,
+  LoginResponseDto,
+  LogoutResponseDto,
+  RegisterResponseDto,
+} from './dto/auth-response.dto';
 import { AuthGuard } from './guards/auth.guard';
 import { CurrentUser } from './decorators/current-user.decorator';
 import type { JwtPayload } from './auth.types';
 import { getJwtCookieMaxAgeMs } from './jwt-secret';
 
+@ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -20,6 +38,18 @@ export class AuthController {
   @Post('register')
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { ttl: 60_000, limit: 15 } })
+  @ApiOperation({
+    summary: 'Реєстрація нового читача',
+    description:
+      'Публічна реєстрація з примусовою роллю `user`. Поле `role` ігнорується `ValidationPipe({ whitelist: true })`.',
+  })
+  @ApiCreatedResponse({ type: RegisterResponseDto })
+  @ApiBadRequestResponse({
+    description: 'Невалідні дані або користувач із таким email вже існує',
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'Перевищено ліміт запитів (15 запитів на хвилину)',
+  })
   async register(@Body() registerDto: RegisterDto) {
     const user = await this.authService.register(registerDto);
     return { message: 'User registered successfully', user };
@@ -28,6 +58,19 @@ export class AuthController {
   @Post('login')
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { ttl: 60_000, limit: 15 } })
+  @ApiOperation({
+    summary: 'Автентифікація користувача',
+    description:
+      'Перевіряє email і пароль, повертає SafeUser + JWT і встановлює httpOnly cookie `token`.',
+  })
+  @ApiCreatedResponse({ type: LoginResponseDto })
+  @ApiBadRequestResponse({
+    description: 'Некоректний формат email або порожній пароль',
+  })
+  @ApiUnauthorizedResponse({ description: 'Invalid email or password' })
+  @ApiTooManyRequestsResponse({
+    description: 'Перевищено ліміт запитів (15 запитів на хвилину)',
+  })
   async login(
     @Body() loginDto: LoginDto,
     @Res({ passthrough: true }) res: Response,
@@ -48,6 +91,8 @@ export class AuthController {
   }
 
   @Post('logout')
+  @ApiOperation({ summary: 'Вихід із системи (очищення cookie `token`)' })
+  @ApiCreatedResponse({ type: LogoutResponseDto })
   logout(@Res({ passthrough: true }) res: Response) {
     const isProduction =
       process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
@@ -61,6 +106,15 @@ export class AuthController {
 
   @Get('me')
   @UseGuards(AuthGuard)
+  @ApiBearerAuth('bearer')
+  @ApiCookieAuth('cookie')
+  @ApiOperation({
+    summary: 'Отримання профілю поточного автентифікованого користувача',
+  })
+  @ApiOkResponse({ type: AuthMeResponseDto })
+  @ApiUnauthorizedResponse({
+    description: 'Authentication required / Invalid or expired token',
+  })
   async getMe(@CurrentUser() currentUser?: JwtPayload) {
     const userId = currentUser?.userId;
     if (!userId) {

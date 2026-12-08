@@ -1,6 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../src/app.module';
 import { setupApp } from '../src/setup-app';
+import { setupSwagger } from '../src/swagger';
 import { ExpressAdapter } from '@nestjs/platform-express';
 import express, { Request, Response } from 'express';
 
@@ -17,6 +18,7 @@ async function createServer(): Promise<express.Express> {
   );
 
   setupApp(app);
+  setupSwagger(app);
 
   // Ініціалізуємо додаток (але не викликаємо listen, бо Vercel керує портом)
   await app.init();

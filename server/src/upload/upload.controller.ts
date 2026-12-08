@@ -8,10 +8,24 @@ import {
   UseGuards,
   Logger,
 } from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
+  ApiCookieAuth,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiOperation,
+  ApiPayloadTooLargeResponse,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request } from 'express';
 import { Role } from '@prisma/client';
 import { UploadService } from './upload.service';
+import { UploadResponseDto } from './dto/upload-response.dto';
 import { AuthGuard } from '../auth/guards/auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -47,6 +61,13 @@ export function uploadFileFilter(
   callback(null, true);
 }
 
+@ApiTags('Upload')
+@ApiBearerAuth('bearer')
+@ApiCookieAuth('cookie')
+@ApiUnauthorizedResponse({ description: 'Authentication required' })
+@ApiForbiddenResponse({
+  description: 'Доступ лише для ролей admin або manager',
+})
 @Controller('upload')
 @UseGuards(AuthGuard, RolesGuard)
 @Roles(Role.admin, Role.manager)
@@ -56,6 +77,34 @@ export class UploadController {
   constructor(private readonly uploadService: UploadService) {}
 
   @Post()
+  @ApiOperation({
+    summary:
+      'Завантаження зображення або PDF у Cloudinary (тільки admin або manager)',
+    description:
+      'Приймає multipart/form-data з полем `file`. Дозволені MIME-типи: JPEG, PNG, WebP, GIF, PDF. Макс. розмір — `UPLOAD_MAX_SIZE_MB` MB (за замовчуванням 4 MB).',
+  })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: {
+        file: {
+          type: 'string',
+          format: 'binary',
+          description: 'Зображення (JPEG, PNG, WebP, GIF) або PDF',
+        },
+      },
+    },
+  })
+  @ApiCreatedResponse({ type: UploadResponseDto })
+  @ApiBadRequestResponse({
+    description:
+      'Файл відсутній, непідтримуваний MIME-тип або помилка завантаження в Cloudinary',
+  })
+  @ApiPayloadTooLargeResponse({
+    description: 'Розмір файлу перевищує ліміт UPLOAD_MAX_SIZE_MB',
+  })
   @UseInterceptors(
     FileInterceptor('file', {
       limits: { fileSize: getMaxUploadSizeBytes() },
