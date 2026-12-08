@@ -44,24 +44,178 @@ export const POST_CATEGORIES = [
 ] as const;
 export type PostCategory = (typeof POST_CATEGORIES)[number];
 
+export const FEED_CATEGORIES: readonly PostCategory[] = [
+  'news',
+  'recommends',
+  'analitics',
+  'nonstopleaning',
+] as const;
+
+export const STATIC_PAGE_CATEGORIES: readonly PostCategory[] = [
+  'about',
+  'contacts',
+  'history',
+  'laws',
+  'luglibs',
+  'lula',
+  'methods',
+  'partners',
+  'profcas',
+  'projects',
+  'pubs',
+  'reports',
+  'services',
+  'trains',
+] as const;
+
+export const POST_CATEGORY_LABELS: Record<PostCategory, string> = {
+  news: 'Новини',
+  recommends: 'Пропонуємо',
+  analitics: 'Аналітичні матеріали',
+  nonstopleaning: 'Безперервна освіта',
+  about: 'Про бібліотеку',
+  contacts: 'Контакти',
+  history: 'Історія',
+  laws: 'Законодавство',
+  luglibs: 'Бібліотеки Луганщини',
+  lula: 'Луганське відділення УБА',
+  methods: 'Методичні матеріали',
+  partners: 'Партнери',
+  profcas: 'Професійні кейси',
+  projects: 'Проєкти',
+  pubs: 'Видання бібліотеки',
+  reports: 'Звіти',
+  services: 'Послуги',
+  trains: 'Тренінги',
+  becas: 'Архів: becas',
+  give: 'Архів: give',
+  test: 'Архів: test',
+};
+
+export type PostStatus = 'draft' | 'published' | 'archived';
+export type PostContentFormat = 'legacy_html' | 'tiptap_json';
+export type CoverMode = 'none' | 'image' | 'slider';
+export type SliderEffect = 'slide' | 'fade' | 'coverflow' | 'cards';
+export type BlockAnimationPreset =
+  | 'none'
+  | 'fade-up'
+  | 'fade-in'
+  | 'slide-left'
+  | 'scale-in';
+export type CalloutVariant = 'info' | 'tip' | 'warning' | 'important';
+export type CtaButtonVariant = 'primary' | 'secondary' | 'outline';
+
+export interface PostSlide {
+  url: string;
+  alt?: string;
+  caption?: string;
+}
+
+export interface PostCoverConfig {
+  mode: CoverMode;
+  imageUrl?: string;
+  imageAlt?: string;
+  slides?: PostSlide[];
+  effect?: SliderEffect;
+  autoplay?: boolean;
+  autoplayDelayMs?: number;
+  showInList?: boolean;
+  showInPost?: boolean;
+}
+
+export interface TiptapMark {
+  type: string;
+  attrs?: Record<string, unknown>;
+}
+
+export interface TiptapNode {
+  type: string;
+  attrs?: Record<string, unknown>;
+  content?: TiptapNode[];
+  marks?: TiptapMark[];
+  text?: string;
+}
+
+export interface TiptapDoc {
+  type: 'doc';
+  content?: TiptapNode[];
+}
+
+export interface LinkPreviewData {
+  url: string;
+  title: string;
+  description: string;
+  image: string;
+  siteName: string;
+}
+
+export const POST_FONT_OPTIONS: ReadonlyArray<{
+  label: string;
+  value: string;
+}> = [
+  { label: 'Стандартний', value: '' },
+  { label: 'Inter (Сучасний без засічок)', value: 'var(--font-inter), sans-serif' },
+  { label: 'Merriweather (Із засічками)', value: 'var(--font-serif), Georgia, serif' },
+  { label: 'Georgia (Класичний)', value: 'Georgia, serif' },
+  { label: 'Tahoma', value: 'Tahoma, Verdana, sans-serif' },
+  { label: 'JetBrains Mono (Моноширинний)', value: 'var(--font-mono), monospace' },
+];
+
+export const POST_FONT_SIZES: readonly string[] = [
+  '12px',
+  '14px',
+  '16px',
+  '18px',
+  '20px',
+  '24px',
+  '28px',
+  '32px',
+  '40px',
+];
+
+export const SLIDER_EFFECT_OPTIONS: ReadonlyArray<{
+  value: SliderEffect;
+  label: string;
+}> = [
+  { value: 'slide', label: 'Звичайне гортання (Slide)' },
+  { value: 'fade', label: 'Плавне згасання (Fade)' },
+  { value: 'coverflow', label: '3D Coverflow' },
+  { value: 'cards', label: 'Стос карток (Cards)' },
+];
+
+export const BLOCK_ANIMATION_OPTIONS: ReadonlyArray<{
+  value: BlockAnimationPreset;
+  label: string;
+}> = [
+  { value: 'none', label: 'Без анімації' },
+  { value: 'fade-up', label: 'Поява знизу вгору (Fade Up)' },
+  { value: 'fade-in', label: 'Плавна поява (Fade In)' },
+  { value: 'slide-left', label: 'Виїзд справа наліво (Slide)' },
+  { value: 'scale-in', label: 'Плавне збільшення (Scale In)' },
+];
+
 /**
  * Пост у тому вигляді, в якому його віддає NestJS + Prisma.
- *
- * `id` — це `Int` з Postgres, а не колишній монговський `_id`. `oldId`
- * nullable: він є в усіх архівних записів, але не буде в постів, створених
- * через адмінку.
  */
 export interface IPost {
   id: number;
+  slug?: string | null;
   title: string;
   shortDescription: string;
   content: string;
+  contentFormat?: PostContentFormat;
+  contentJson?: TiptapDoc | null;
   imageUrl: string;
+  coverConfig?: PostCoverConfig | null;
   category: PostCategory;
   lang: PostLang;
+  status?: PostStatus;
+  showOnHome?: boolean;
   viewsCount: number;
   tags: string[];
   author: string;
+  authorId?: number | null;
+  publishedAt?: string | null;
   /** JSON віддає DateTime рядком ISO-8601. */
   createdAt: string;
   updatedAt: string;
@@ -71,8 +225,18 @@ export interface IPost {
 }
 
 /**
- * Канонічна адреса поста. Архівні записи лишаються на своїх старих ID, щоб не
- * побити зовнішні посилання й індексацію, решта — на первинному ключі.
+ * Канонічна адреса поста: нові пости використовують SEO slug (або id),
+ * архівні записи зберігають свої старі ID для сумісності зовнішніх посилань.
  */
-export const getPostUrl = (post: Pick<IPost, 'id' | 'oldId'>): string =>
-  `/article/${post.oldId ?? post.id}`;
+export const getPostUrl = (
+  post: Pick<IPost, 'id' | 'oldId' | 'slug'>,
+): string => `/article/${post.slug || post.oldId || post.id}`;
+
+export const isCloudinaryUrl = (url: string): boolean => {
+  try {
+    const parsed = new URL(url);
+    return parsed.hostname === 'res.cloudinary.com';
+  } catch {
+    return false;
+  }
+};

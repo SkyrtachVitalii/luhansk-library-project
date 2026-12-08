@@ -3,7 +3,7 @@
 .postsContainer {
   display: flex;
   flex-direction: column;
-  gap: 50px; // Великий відступ між новинами
+  gap: 50px;
 
   @media (max-width: 768px) {
     gap: 30px;
@@ -66,7 +66,12 @@
   }
 
   img {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
     object-fit: cover;
+    object-position: center;
+    margin: 0 !important;
   }
 }
 
@@ -98,13 +103,14 @@
       font-size: 20px;
     }
   }
-  >:first-child {
-    display: none;
-  }
 }
 
 .archivedContent {
   white-space: normal;
+
+  > :first-child {
+    display: none;
+  }
 
   img {
     display: none !important;
@@ -117,6 +123,39 @@
     @media (max-width: 768px) {
       text-align: left;
     }
+  }
+}
+
+.modernExcerpt {
+  font-size: 1.05rem;
+  line-height: 1.65;
+  color: var(--foreground);
+  margin-top: 8px;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.postTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.postTag {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+  background-color: var(--muted);
+  border: 1px solid var(--border);
+  text-decoration: none;
+  transition: color 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    color: var(--accent-color1);
+    border-color: var(--accent-color1);
   }
 }
 
@@ -134,4 +173,3 @@
     }
   }
 }
-

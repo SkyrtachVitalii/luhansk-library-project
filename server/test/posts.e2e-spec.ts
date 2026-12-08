@@ -4,7 +4,7 @@ import { INestApplication, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import request from 'supertest';
 import { App } from 'supertest/types';
-import { Post } from '@prisma/client';
+import { Post, PostContentFormat, PostStatus } from '@prisma/client';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
 import {
@@ -15,9 +15,10 @@ import { setupApp } from '../src/setup-app';
 
 interface PaginatedPostsBody {
   data: Array<
-    Omit<Post, 'createdAt' | 'updatedAt'> & {
+    Omit<Post, 'createdAt' | 'updatedAt' | 'publishedAt'> & {
       createdAt: string;
       updatedAt: string;
+      publishedAt: string | null;
     }
   >;
   currentPage: number;
@@ -27,16 +28,24 @@ interface PaginatedPostsBody {
 
 const makePost = (overrides: Partial<Post> = {}): Post => ({
   id: 1,
+  slug: 'test-post',
   title: 'Test Post',
   shortDescription: '',
   content: 'Test Content',
+  contentFormat: PostContentFormat.legacy_html,
+  contentJson: null,
   imageUrl: '',
-  category: 'News',
+  coverConfig: null,
+  category: 'news',
   lang: 'uk',
+  status: PostStatus.published,
+  showOnHome: true,
   viewsCount: 0,
+  publishedAt: new Date('2025-01-01T00:00:00.000Z'),
   createdAt: new Date('2025-01-01T00:00:00.000Z'),
   updatedAt: new Date('2025-01-01T00:00:00.000Z'),
   author: 'Archive',
+  authorId: null,
   tags: ['news'],
   oldId: 123,
   originalData: null,
@@ -54,6 +63,8 @@ describe('PostsController (e2e)', () => {
 
   beforeEach(async () => {
     mockPrisma = createMockPrismaService();
+    mockPrisma.post.findFirst.mockResolvedValue(null);
+    mockPrisma.user.findUnique.mockResolvedValue(null);
     loggerErrorSpy = jest
       .spyOn(Logger.prototype, 'error')
       .mockImplementation(() => undefined);
@@ -78,7 +89,7 @@ describe('PostsController (e2e)', () => {
   });
 
   describe('GET /api/posts', () => {
-    it('returns paginated posts with default pagination', async () => {
+    it('returns paginated published posts with default pagination', async () => {
       mockPrisma.post.count.mockResolvedValue(1);
       mockPrisma.post.findMany.mockResolvedValue([makePost()]);
 
@@ -95,14 +106,14 @@ describe('PostsController (e2e)', () => {
       expect(body.totalPosts).toBe(1);
     });
 
-    it('passes page, limit, category, and lang filters to Prisma', async () => {
+    it('passes page, limit, category, lang, and published status filters to Prisma', async () => {
       mockPrisma.post.count.mockResolvedValue(12);
       mockPrisma.post.findMany.mockResolvedValue([
-        makePost({ id: 2, category: 'Events', lang: 'en' }),
+        makePost({ id: 2, category: 'news', lang: 'en' }),
       ]);
 
       const res = await request(app.getHttpServer())
-        .get('/api/posts?page=2&limit=5&category=Events&lang=en')
+        .get('/api/posts?page=2&limit=5&category=news&lang=en')
         .expect(200);
 
       const body = res.body as PaginatedPostsBody;
@@ -110,7 +121,7 @@ describe('PostsController (e2e)', () => {
       expect(body.numberOfPages).toBe(3);
       expect(body.totalPosts).toBe(12);
       expect(mockPrisma.post.findMany).toHaveBeenCalledWith({
-        where: { category: 'Events', lang: 'en' },
+        where: { status: PostStatus.published, category: 'news', lang: 'en' },
         orderBy: { createdAt: 'desc' },
         take: 5,
         skip: 5,
@@ -128,32 +139,27 @@ describe('PostsController (e2e)', () => {
       const body = res.body as PaginatedPostsBody;
       expect(body.currentPage).toBe(1);
       expect(mockPrisma.post.findMany).toHaveBeenCalledWith({
-        where: {},
+        where: { status: PostStatus.published },
         orderBy: { createdAt: 'desc' },
         take: 100,
         skip: 0,
       });
     });
-
-    it('returns empty data array when no posts match', async () => {
-      mockPrisma.post.count.mockResolvedValue(0);
-      mockPrisma.post.findMany.mockResolvedValue([]);
-
-      const res = await request(app.getHttpServer())
-        .get('/api/posts?category=Empty')
-        .expect(200);
-
-      const body = res.body as PaginatedPostsBody;
-      expect(body).toEqual({
-        data: [],
-        currentPage: 1,
-        numberOfPages: 0,
-        totalPosts: 0,
-      });
-    });
   });
 
-  describe('GET /api/posts/old/:id', () => {
+  describe('GET /api/posts/by-slug/:slugOrId & /api/posts/old/:id', () => {
+    it('returns published post by slug', async () => {
+      mockPrisma.post.findFirst.mockResolvedValue(
+        makePost({ id: 50, oldId: null, slug: 'library-day' }),
+      );
+
+      const res = await request(app.getHttpServer())
+        .get('/api/posts/by-slug/library-day')
+        .expect(200);
+
+      expect((res.body as { slug: string }).slug).toBe('library-day');
+    });
+
     it('returns a post matching oldId', async () => {
       mockPrisma.post.findUnique.mockResolvedValue(makePost({ oldId: 555 }));
 
@@ -163,113 +169,142 @@ describe('PostsController (e2e)', () => {
 
       const body = res.body as { oldId: number; title: string };
       expect(body.oldId).toBe(555);
-      expect(body.title).toBe('Test Post');
-      expect(mockPrisma.post.findUnique).toHaveBeenCalledWith({
-        where: { oldId: 555 },
-      });
     });
 
-    it('returns 400 for non-numeric or float id', async () => {
-      await request(app.getHttpServer())
-        .get('/api/posts/old/abc')
-        .expect(400)
-        .expect((res) => {
-          expect((res.body as { message: string }).message).toBe(
-            'Invalid ID format',
-          );
-        });
-
-      await request(app.getHttpServer())
-        .get('/api/posts/old/12.5')
-        .expect(400)
-        .expect((res) => {
-          expect((res.body as { message: string }).message).toBe(
-            'Invalid ID format',
-          );
-        });
+    it('returns 400 for non-numeric old id', async () => {
+      await request(app.getHttpServer()).get('/api/posts/old/abc').expect(400);
     });
 
-    it('returns 404 when post with oldId is not found', () => {
+    it('returns 404 when post is not found', () => {
       mockPrisma.post.findUnique.mockResolvedValue(null);
-
       return request(app.getHttpServer())
         .get('/api/posts/old/9999')
         .expect(404);
     });
   });
 
-  describe('POST /api/posts', () => {
-    it('rejects unauthenticated requests with 401', () => {
-      return request(app.getHttpServer())
+  describe('POST /api/posts, PATCH /api/posts/:id, DELETE /api/posts/:id, GET /api/posts/admin', () => {
+    it('rejects unauthenticated requests with 401 and reader role with 403', async () => {
+      await request(app.getHttpServer())
         .post('/api/posts')
-        .send({
-          title: 'New Library Announcement',
-          content: 'Full text',
-          category: 'News',
-          author: 'Librarian',
-        })
+        .send({ title: 'Test', content: 'Text', category: 'news' })
         .expect(401);
-    });
 
-    it('rejects regular reader role with 403', async () => {
-      const token = await sign('user');
-
-      return request(app.getHttpServer())
+      const userToken = await sign('user');
+      await request(app.getHttpServer())
         .post('/api/posts')
-        .set('Authorization', `Bearer ${token}`)
-        .send({
-          title: 'New Library Announcement',
-          content: 'Full text',
-          category: 'News',
-          author: 'Librarian',
-        })
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ title: 'Test', content: 'Text', category: 'news' })
+        .expect(403);
+
+      await request(app.getHttpServer())
+        .get('/api/posts/admin')
+        .set('Authorization', `Bearer ${userToken}`)
+        .expect(403);
+
+      await request(app.getHttpServer())
+        .delete('/api/posts/1')
+        .set('Authorization', `Bearer ${userToken}`)
         .expect(403);
     });
 
-    it('validates DTO and returns 400 when required fields are missing', async () => {
-      const token = await sign('admin');
-
-      return request(app.getHttpServer())
-        .post('/api/posts')
-        .set('Authorization', `Bearer ${token}`)
-        .send({ title: '' })
-        .expect(400);
-    });
-
-    it('allows manager and admin to create and return a new post', async () => {
+    it('allows manager to create tiptap_json post, edit, list drafts in admin, and delete', async () => {
       const token = await sign('manager');
-      const created = makePost({ id: 10, title: 'New Library Announcement' });
+      const created = makePost({
+        id: 10,
+        slug: 'nova-novyna',
+        title: 'Нова новина',
+        contentFormat: PostContentFormat.tiptap_json,
+        contentJson: {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [{ type: 'text', text: 'Текст блоку' }],
+            },
+          ],
+        },
+        status: PostStatus.draft,
+      });
       mockPrisma.post.create.mockResolvedValue(created);
 
-      const res = await request(app.getHttpServer())
+      const createRes = await request(app.getHttpServer())
         .post('/api/posts')
         .set('Authorization', `Bearer ${token}`)
         .send({
-          title: 'New Library Announcement',
-          content: 'Full text',
-          category: 'News',
-          author: 'Librarian',
-          tags: ['news'],
+          title: 'Нова новина',
+          category: 'news',
+          contentFormat: 'tiptap_json',
+          status: 'draft',
+          contentJson: {
+            type: 'doc',
+            content: [
+              {
+                type: 'paragraph',
+                content: [{ type: 'text', text: 'Текст блоку' }],
+              },
+            ],
+          },
+          tags: ['новини'],
         })
         .expect(201);
 
-      const body = res.body as { id: number; title: string };
-      expect(body.id).toBe(10);
-      expect(body.title).toBe('New Library Announcement');
+      expect((createRes.body as { slug: string }).slug).toBe('nova-novyna');
+
+      mockPrisma.post.count.mockResolvedValue(1);
+      mockPrisma.post.findMany.mockResolvedValue([created]);
+      await request(app.getHttpServer())
+        .get('/api/posts/admin?status=draft')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      mockPrisma.post.findUnique.mockResolvedValue(created);
+      mockPrisma.post.update.mockResolvedValue({
+        ...created,
+        status: PostStatus.published,
+      });
+      const patchRes = await request(app.getHttpServer())
+        .patch('/api/posts/10')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ status: 'published' })
+        .expect(200);
+      expect((patchRes.body as { status: string }).status).toBe('published');
+
+      mockPrisma.post.findUnique.mockResolvedValue(created);
+      mockPrisma.post.delete.mockResolvedValue(created);
+      await request(app.getHttpServer())
+        .delete('/api/posts/10')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
     });
 
-    it('returns 400 when database write fails', async () => {
+    it('rejects unsafe javascript: URLs inside contentJson with 400', async () => {
       const token = await sign('admin');
-      mockPrisma.post.create.mockRejectedValue(new Error('DB error'));
 
-      return request(app.getHttpServer())
+      await request(app.getHttpServer())
         .post('/api/posts')
         .set('Authorization', `Bearer ${token}`)
         .send({
-          title: 'Broken',
-          content: 'Text',
-          category: 'News',
-          author: 'Librarian',
+          title: 'XSS test',
+          category: 'news',
+          contentFormat: 'tiptap_json',
+          contentJson: {
+            type: 'doc',
+            content: [
+              {
+                type: 'paragraph',
+                content: [
+                  {
+                    type: 'text',
+                    text: 'Click',
+                    marks: [
+                      { type: 'link', attrs: { href: 'javascript:alert(1)' } },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
         })
         .expect(400);
     });

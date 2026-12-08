@@ -1,5 +1,6 @@
 import AsideMenu from '@/components/AsideMenu/AsideMenu';
 import SafeHTML from '@/components/SafeHTML/SafeHTML';
+import PostContentRenderer from '@/components/PostContentRenderer/PostContentRenderer';
 import { postsServerApi } from '@/api/posts.server';
 import { DEFAULT_POST_LANG, MenuItem, PostCategory, PostLang } from '@/types';
 
@@ -17,11 +18,6 @@ interface ContentPageProps {
 
 /**
  * Каркас статичної сторінки, вміст якої лежить у базі одним постом.
- *
- * Таких сторінок чотирнадцять і вони відрізняються лише категорією, боковим
- * меню та текстом заглушки, тож розмітка живе тут, а не копіюється в кожен
- * `page.tsx`. Серверний компонент: `AsideMenu` та `SafeHTML` лишаються
- * клієнтськими листками, у які вміст приходить пропсом.
  */
 export default async function ContentPage({
   category,
@@ -31,10 +27,19 @@ export default async function ContentPage({
 }: ContentPageProps) {
   const post = await postsServerApi.getPageContent(category, lang);
 
+  const isModernTiptap =
+    post?.contentFormat === 'tiptap_json' &&
+    post.contentJson &&
+    post.contentJson.type === 'doc';
+
   const content = (
     <div className="layout-content content-body">
       {post ? (
-        <SafeHTML html={post.content} />
+        isModernTiptap && post.contentJson ? (
+          <PostContentRenderer doc={post.contentJson} />
+        ) : (
+          <SafeHTML html={post.content} />
+        )
       ) : (
         <div className="py-10 text-center text-gray-500">
           <h2>Сторінка оновлюється</h2>

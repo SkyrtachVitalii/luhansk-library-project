@@ -1,6 +1,12 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
-import type { NextFunction, Request, Response } from 'express';
+import {
+  json,
+  urlencoded,
+  type NextFunction,
+  type Request,
+  type Response,
+} from 'express';
 import helmet from 'helmet';
 
 const DEV_CORS_ORIGINS = ['http://localhost:3000', 'http://127.0.0.1:3000'];
@@ -54,5 +60,7 @@ export function setupApp(app: INestApplication): void {
       transform: true,
     }),
   );
+  app.use(json({ limit: '2mb' }));
+  app.use(urlencoded({ extended: true, limit: '2mb' }));
   app.use(cookieParser());
 }

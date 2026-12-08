@@ -96,11 +96,14 @@ describe('Admin panel architecture boundaries', () => {
     const managerOrSharedPrefixes = [
       'features/admin/shared/',
       'features/admin/content/',
+      'features/admin/media/',
       'features/admin/calendar/',
       'features/admin/config/',
       'features/admin/store/',
       'app/admin/all-posts/',
       'app/admin/add-post/',
+      'app/admin/edit-post/',
+      'app/admin/media/',
       'app/admin/calendar/',
     ];
     const managerExactFiles = new Set([

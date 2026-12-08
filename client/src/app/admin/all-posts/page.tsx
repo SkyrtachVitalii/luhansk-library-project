@@ -1,13 +1,61 @@
-import ComingSoon from "@/components/ComingSoon/ComingSoon";
+import { redirect } from "next/navigation";
+import { getSession } from "@/api/auth.server";
+import { getAdminPosts } from "@/features/admin/content/api/posts.server";
+import AdminAllPosts from "@/features/admin/content/components/AdminAllPosts";
+import type { PostStatus } from "@/types";
 
-export default function AdminAllPostsPlaceholderPage() {
+type RawSearchParams = Record<string, string | string[] | undefined>;
+
+const firstParam = (raw: string | string[] | undefined): string =>
+  Array.isArray(raw) ? (raw[0] ?? "") : (raw ?? "");
+
+const parsePage = (raw: string): number => {
+  const value = Number(raw);
+  return Number.isInteger(value) && value > 0 ? value : 1;
+};
+
+export default async function AdminAllPostsPage(props: {
+  searchParams: Promise<RawSearchParams>;
+}) {
+  const session = await getSession();
+  if (!session) redirect("/");
+  if (session.role === "user") redirect("/e-catalog");
+
+  const resolvedParams = await props.searchParams;
+  const page = parsePage(firstParam(resolvedParams.page));
+  const search = firstParam(resolvedParams.search);
+  const category = firstParam(resolvedParams.category);
+  const rawStatus = firstParam(resolvedParams.status) || "all";
+  const lang = firstParam(resolvedParams.lang);
+
+  const status: PostStatus | "all" =
+    rawStatus === "draft" ||
+    rawStatus === "published" ||
+    rawStatus === "archived"
+      ? rawStatus
+      : "all";
+
+  const result = await getAdminPosts({
+    page,
+    limit: 20,
+    search: search || undefined,
+    category: category || undefined,
+    status,
+    lang: lang || undefined,
+  });
+
   return (
-    <ComingSoon
-      badge="У розробці (v1.1)"
-      title="Керування постами"
-      description="Перегляд, фільтрація та редагування списку публікацій у адмін-панелі заплановані на наступну ітерацію розробки (v1.1)."
-      backHref="/admin"
-      backLabel="На головну адмін-панелі"
+    <AdminAllPosts
+      initialPosts={result.data}
+      currentPage={result.currentPage}
+      totalPages={result.numberOfPages}
+      totalPosts={result.totalPosts}
+      initialFilters={{
+        search,
+        category,
+        status,
+        lang,
+      }}
     />
   );
 }

@@ -9,7 +9,8 @@
 | Папка / Файл | Призначення |
 | :--- | :--- |
 | **`api/api.types.ts`** | Спільні типи відповідей API (`PostsResponse`, пагінація, помилки). |
-| **`api/post.types.ts`** | `IPost`, `PostLang`, `PostCategory`, `POST_LANGS`, `POST_CATEGORIES`, `getPostUrl()`. |
+| **`api/post.types.ts`** | `IPost`, `PostLang`, `PostCategory`, `PostStatus`, `PostContentFormat`, `PostCoverConfig`, `PostSlide`, `TiptapDoc`, `TiptapNode`, `TiptapMark`, `LinkPreviewData`, `POST_CATEGORY_LABELS`, `FEED_CATEGORIES`, `STATIC_PAGE_CATEGORIES`, `POST_LANGS`, `POST_CATEGORIES`, `getPostUrl()`, `isCloudinaryUrl()`. |
+| **`api/media.types.ts`** | `IMediaAsset`, `MediaResourceType`, `MediaFilterType`, `MediaUsagePost`, `MediaUsageResponse`, `PaginatedMediaResponse`, `MediaSyncResponse`, `getCloudinaryThumbnailUrl()`, `formatFileSize()`. |
 | **`api/user.types.ts`** | `IUser` (без `passwordHash`), `UserRole` (`"user" \| "manager" \| "admin"`), `UserGender`, `SessionPayload`, `tableUserData`. |
 | **`components/layout.types.ts`** | `MenuItem` (включно з `requiresAuth`, `allowedRoles`, `matchPrefix`, `prefetch`), `SocialLink`, `SocialHelp` та пропси макетів навігації й `PaginationProps` (`scrollTarget`, `scrollOffset`, `scrollBehavior`, `disableAutoScroll`). |
 | **`components/preloader.types.ts`** | Типи стану та пропсів анімованого прелоадера. |

@@ -1,0 +1,106 @@
+.sliderWrapper {
+  position: relative;
+  width: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+  background-color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+.card {
+  aspect-ratio: 1200 / 458;
+  margin-bottom: 24px;
+
+  @media (max-width: 768px) {
+    aspect-ratio: 16 / 9;
+    margin-bottom: 16px;
+  }
+}
+
+.hero {
+  aspect-ratio: 1200 / 458;
+  margin-bottom: 28px;
+
+  @media (max-width: 768px) {
+    aspect-ratio: 16 / 9;
+    margin-bottom: 20px;
+  }
+}
+
+.inline {
+  aspect-ratio: 16 / 9;
+  margin: 1.5rem 0;
+}
+
+.swiperRoot {
+  width: 100%;
+  height: 100%;
+
+  :global(.swiper-button-prev),
+  :global(.swiper-button-next) {
+    width: 38px;
+    height: 38px;
+    border-radius: 999px;
+    background-color: rgba(0, 0, 0, 0.5);
+    color: var(--accent-color3);
+    transition: background-color 0.2s ease, transform 0.2s ease;
+
+    &::after {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    &:hover {
+      background-color: var(--accent-color1);
+      transform: scale(1.06);
+    }
+  }
+
+  :global(.swiper-pagination-bullet) {
+    background-color: var(--carousel-dot-border);
+    opacity: 0.6;
+  }
+
+  :global(.swiper-pagination-bullet-active) {
+    background-color: var(--accent-color1);
+    opacity: 1;
+  }
+}
+
+.slideFrame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 200px;
+
+  .slideImage {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    inset: 0 !important;
+    object-fit: cover;
+    object-position: center;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+}
+
+.captionOverlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 24px 16px 32px;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.72) 0%,
+    rgba(0, 0, 0, 0.25) 65%,
+    transparent 100%
+  );
+  color: #ffffff;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+}

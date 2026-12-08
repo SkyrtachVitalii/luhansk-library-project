@@ -8,6 +8,8 @@ const MANAGER_ACCESSIBLE_ROUTES = new Set([
   '/admin/page',
   '/admin/all-posts/page',
   '/admin/add-post/page',
+  '/admin/edit-post/[id]/page',
+  '/admin/media/page',
   '/admin/calendar/page',
 ]);
 

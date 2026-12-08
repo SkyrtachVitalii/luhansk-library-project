@@ -17,6 +17,10 @@ jest.mock('cloudinary', () => ({
     config: jest.fn(),
     uploader: {
       upload_stream: jest.fn(),
+      destroy: jest.fn(),
+    },
+    api: {
+      resources: jest.fn(),
     },
   },
 }));
@@ -201,6 +205,50 @@ describe('UploadService', () => {
       await expect(service.uploadFile(mockFile)).rejects.toThrow(
         'Cloudinary upload error',
       );
+    });
+  });
+
+  describe('deleteFile & listResources', () => {
+    it('deletes file in Cloudinary with invalidate=true', async () => {
+      const destroyMock = cloudinary.uploader.destroy as jest.Mock;
+      destroyMock.mockResolvedValue({ result: 'ok' });
+
+      await service.deleteFile('luhansk_library_images/test', 'image');
+
+      expect(destroyMock).toHaveBeenCalledWith('luhansk_library_images/test', {
+        resource_type: 'image',
+        invalidate: true,
+      });
+    });
+
+    it('lists Cloudinary resources by resource_type and cursor', async () => {
+      const resourcesMock = cloudinary.api.resources as jest.Mock;
+      resourcesMock.mockResolvedValue({
+        resources: [
+          {
+            public_id: 'news/photo',
+            secure_url:
+              'https://res.cloudinary.com/demo/image/upload/photo.jpg',
+            resource_type: 'image',
+            format: 'jpg',
+          },
+        ],
+        next_cursor: 'cursor-2',
+      });
+
+      const res = await service.listResources('image', {
+        prefix: 'news',
+        maxResults: 50,
+      });
+
+      expect(res.resources).toHaveLength(1);
+      expect(res.next_cursor).toBe('cursor-2');
+      expect(resourcesMock).toHaveBeenCalledWith({
+        type: 'upload',
+        resource_type: 'image',
+        max_results: 50,
+        prefix: 'news',
+      });
     });
   });
 });
