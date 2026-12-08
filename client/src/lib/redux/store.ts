@@ -1,18 +1,22 @@
 // client/src/lib/redux/store.ts
-import { configureStore } from '@reduxjs/toolkit';
-import postsReducer from './slices/postsSlice';
+import { combineSlices, configureStore } from '@reduxjs/toolkit';
+import { postsSlice } from './slices/postsSlice';
 
 /**
- * RTK Query більше не підключений: єдиний ендпоінт (`postsApi.getPosts`)
- * обслуговував сторінки сайту, які тепер завантажують дані на сервері через
- * `@/api/posts.server`. Адмінка, коли дійде до мутацій, оголосить власний API
- * і додасть його reducer та middleware сюди.
+ * Порожній інтерфейс для module augmentation (RTK 2 lazy slices).
+ * Модулі адмінки в v1.1+ зможуть розширювати його у власному чанку
+ * та підключати свої слайси/RTK Query API через `injectAdminSlice`,
+ * не завантажуючи код адмінки у публічний бандл.
  */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface LazyLoadedSlices {}
+
+export const rootReducer =
+  combineSlices(postsSlice).withLazyLoadedSlices<LazyLoadedSlices>();
+
 export const store = configureStore({
-  reducer: {
-    posts: postsReducer,
-  },
+  reducer: rootReducer,
 });
 
-export type RootState = ReturnType<typeof store.getState>;
+export type RootState = ReturnType<typeof rootReducer>;
 export type AppDispatch = typeof store.dispatch;

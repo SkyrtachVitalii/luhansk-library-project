@@ -62,24 +62,27 @@ JWT_SECRET=your_jwt_secret_key
 
 ```bash
 npm run dev        # режим розробки на http://localhost:3000
-npm run lint       # перевірка ESLint (eslint .)
-npx next typegen   # генерація route-типів Next.js
-npx tsc --noEmit   # перевірка типів TypeScript
-npm run test       # запуск Jest + RTL тестів
-npm run build      # продакшен-збірка
-npm run start      # запуск зібраного додатка
+npm run lint                   # перевірка ESLint (включно з межами features/admin)
+npx next typegen               # генерація route-типів Next.js
+npx tsc --noEmit               # перевірка типів TypeScript
+npm run test                   # запуск Jest + RTL тестів
+npm run build                  # продакшен-збірка
+npm run check:bundle-isolation # аудит .next-маніфестів на відсутність адмін-чанків у публічних маршрутах
+npm run start                  # запуск зібраного додатка
 ```
 
 ---
 
 ## Структура каталогу `client/src`
 
-- **`proxy.ts`** — захист маршрутів `/admin/:path*` через `jose` (fail-closed у production за відсутності `JWT_SECRET`).
-- **`api/`** — клієнтські (`auth.ts`, `users.ts`, `config.ts`) та серверні (`auth.server.ts`, `posts.server.ts`, `users.server.ts`) API-клієнти.
+- **`proxy.ts`** — захист маршрутів `/admin/:path*` через `jose` (fail-closed у production за відсутності `JWT_SECRET`; для `manager` блокує `/admin/all-users` і `/admin/edit-user`).
+- **`api/`** — публічні/авторизаційні клієнтські (`auth.ts`, `config.ts`) та серверні (`auth.server.ts`, `posts.server.ts`) API-клієнти.
 - **`app/`** — маршрути App Router: `(website)`, `admin`, `register`, та first-party Route Handlers `api/auth/{login,logout,me}`.
-- **`components/`** — модульні UI-компоненти (Header, Footer, PostList, Pagination, ScrollManager, SingleOldPost, SafeHTML, RegisterForm, EditUserForm, AdminAllUsers, AddNewUser, ComingSoon, UI Primitives).
-- **`config/`** — меню сайту (`menus.ts`) та константи (`constants.ts`).
+- **`components/`** — спільні та публічні UI-компоненти (Header, Footer, AsideMenu, PostList, Pagination, ScrollManager, SingleOldPost, SafeHTML, RegisterForm, ComingSoon, UI Primitives).
+- **`features/admin/`** — ізольований модуль адмін-панелі (`config/`, `shared/`, `store/`, `users/`) із лінивим завантаженням чанків (`next/dynamic`, `prefetch: false`, `injectAdminSlice`).
+- **`config/`** — публічні меню сайту (`menus.ts`) та константи (`constants.ts`).
 - **`hooks/`** — кастомні хуки (`useAccessibility.ts`, `useHeaderScroll.ts`, `useWindowWidth.ts`).
-- **`lib/`** — утиліта `cn()` (`utils.ts`), резерв Redux Store (`redux/`) та `socket.ts`.
+- **`lib/`** — утиліта `cn()` (`utils.ts`), Redux Store (`redux/` з підтримкою `combineSlices` lazy slices) та `socket.ts`.
 - **`types/`** — централізовані TypeScript-інтерфейси (`api/`, `common/`, `components/`, `hooks/`, `store/`).
 - **`utils/`** — постпроцесинг архівного HTML (`fixLegacyContent.ts`) та універсальний header-aware скрол (`scroll.ts`).
+- **`architecture.boundary.test.ts`** — статичний Jest-запобіжник меж між публічним, менеджерським і адмінським кодом.

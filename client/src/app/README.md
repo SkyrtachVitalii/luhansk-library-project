@@ -20,9 +20,9 @@
 - `LoginModal` (у `app/layout.tsx` всередині `ThemeProvider`) — модальне вікно входу за хешем `#login`.
 
 ### 3. Адмін-панель — Маршрут `admin`
-Доступ закритий через `src/proxy.ts` і серверну перевірку `getSession()` в `admin/layout.tsx` (ролі `admin` і `manager`):
+Доступ закритий через `src/proxy.ts` і серверну перевірку `getSession()` в `admin/layout.tsx` (ролі `admin` і `manager`; усередині `proxy.ts` для `manager` також блокуються `/admin/all-users` і `/admin/edit-user`). Весь адмін-функціонал ізольований у `src/features/admin/`:
 - `/admin` — Головна сторінка панелі.
-- `/admin/all-users` — Керування користувачами (тільки `admin`; модалка `AddNewUser`, видалення та перехід на редагування).
+- `/admin/all-users` — Керування користувачами (тільки `admin`; `AdminAllUsers` із лінивою модалкою `AddNewUser` через `next/dynamic`).
 - `/admin/edit-user/[id]` — Сторінка редагування користувача (`EditUserForm`, тільки `admin`).
 - `/admin/all-posts`, `/admin/add-post`, `/admin/calendar` — Сторінки-заглушки `ComingSoon` («У розробці v1.1»).
 

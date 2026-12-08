@@ -1,12 +1,20 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import styles from "./AdminAllUsers.module.scss";
 import { usersApi } from "../../api/users";
 import { tableUserData } from "@/types";
-import AddNewUser from "../AddNewUser/AddNewUser";
+import AdminChunkFallback from "../../../shared/AdminChunkFallback";
+
+const AddNewUser = dynamic(() => import("../AddNewUser/AddNewUser"), {
+  ssr: false,
+  loading: () => (
+    <AdminChunkFallback label="Завантаження форми створення користувача..." />
+  ),
+});
 
 interface AdminAllUsersProps {
   users: tableUserData[];

@@ -1,7 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import EditUserForm from './EditUserForm';
-import { usersApi } from '@/api/users';
+import { usersApi } from '../../api/users';
 import { IUser } from '@/types';
 
 const pushMock = jest.fn();
@@ -11,7 +11,7 @@ jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: pushMock, refresh: refreshMock }),
 }));
 
-jest.mock('@/api/users', () => ({
+jest.mock('../../api/users', () => ({
   usersApi: {
     updateUser: jest.fn(),
   },
