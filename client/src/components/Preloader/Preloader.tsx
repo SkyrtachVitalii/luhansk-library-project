@@ -5,6 +5,7 @@ import {MIN_PRELOADER_TIME} from '@/config/constants';
 import Image from 'next/image';
 import styles from './Preloader.module.scss';
 import { PreloaderProps, TimeoutId } from "@/types";
+import { scrollToHash } from '@/utils/scroll';
 
 const Preloader: React.FC<PreloaderProps> = ({ 
   isLoading = true, 
@@ -40,13 +41,7 @@ const Preloader: React.FC<PreloaderProps> = ({
         // після того, як ми прибрали прелоадер
         timerId = setTimeout(() => {
           try {
-            // Декодуємо хеш (на випадок кирилиці в URL) і прибираємо #
-            const id = decodeURIComponent(hash.replace('#', ''));
-            const element = document.getElementById(id);
-
-            if (element) {
-              element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
+            scrollToHash(hash, { behavior: 'smooth' });
           } catch (e) {
             console.error("Помилка скролу:", e);
           }

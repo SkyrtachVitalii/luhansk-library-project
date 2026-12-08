@@ -98,7 +98,14 @@
     --header-height: 208px;
     --header-height-mobile: 82px;
     --header-height-mobile-menu: 400px;
+    --scroll-offset-extra: 20px;
     --width-tab: 768px;
+  }
+
+  @media screen and (max-width: 768px) {
+    :root {
+      --header-height: var(--header-height-mobile);
+    }
   }
 
   .dark {
@@ -194,14 +201,14 @@ body.theme-grayscale {
 }
 
 :target, [id] {
-  /* Висота хедера + 20px запас */
-  scroll-margin-top: calc(var(--header-height, 80px) + 30px);
+  /* Висота хедера + запас */
+  scroll-margin-top: calc(var(--header-height, 82px) + var(--scroll-offset-extra, 20px));
 }
 
 html {
   max-width: 100vw;
   overflow-x: hidden;
-  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--header-height, 82px) + var(--scroll-offset-extra, 20px));
 }
 
 body {

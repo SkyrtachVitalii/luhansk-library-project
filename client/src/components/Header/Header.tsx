@@ -73,24 +73,35 @@ const Header = () => {
   }, []);
 
   useEffect(() => {
-    if (!headerRef.current) return;
+    const headerElement = headerRef.current;
+    if (!headerElement) return;
 
     const updateHeight = () => {
       if (headerRef.current) {
-        const height = headerRef.current.offsetHeight;
+        const rectHeight = headerRef.current.getBoundingClientRect().height;
+        const height = Math.ceil(
+          rectHeight > 0 ? rectHeight : headerRef.current.offsetHeight,
+        );
         document.documentElement.style.setProperty(
           "--header-height",
-          `${height}px`
+          `${height}px`,
         );
       }
     };
 
     updateHeight();
 
-    const observer = new ResizeObserver(updateHeight);
-    observer.observe(headerRef.current);
+    const observer =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(updateHeight)
+        : null;
+    observer?.observe(headerElement);
+    window.addEventListener("resize", updateHeight);
 
-    return () => observer.disconnect();
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", updateHeight);
+    };
   }, []);
 
   const handleLogout = async () => {
@@ -122,7 +133,11 @@ const Header = () => {
   };
 
   return (
-    <header className={styles.header} ref={headerRef}>
+    <header
+      className={styles.header}
+      ref={headerRef}
+      data-site-header="true"
+    >
       <div className={`container ${styles.headerContainer}`}>
         <Link href="/" className={styles.brand}>
           <Image

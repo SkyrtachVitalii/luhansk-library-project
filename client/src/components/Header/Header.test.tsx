@@ -221,4 +221,24 @@ describe('Header', () => {
     const adminIndex = linkLabels.indexOf('Адмінпанель');
     expect(linkLabels[adminIndex + 1]).toBe('Вийти');
   });
+
+  it('marks <header> with data-site-header="true" and syncs --header-height CSS variable', async () => {
+    (authApi.me as jest.Mock).mockResolvedValue({
+      user: null,
+      isAuthenticated: false,
+    });
+
+    const { container } = render(<Header />);
+
+    await waitFor(() => {
+      expect(authApi.me).toHaveBeenCalledTimes(1);
+    });
+
+    const header = container.querySelector('header');
+    expect(header).not.toBeNull();
+    expect(header).toHaveAttribute('data-site-header', 'true');
+    expect(
+      document.documentElement.style.getPropertyValue('--header-height'),
+    ).toMatch(/^\d+px$/);
+  });
 });

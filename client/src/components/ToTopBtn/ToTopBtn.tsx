@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import styles from "./ToTopBtn.module.scss";
+import { scrollToTop } from "@/utils/scroll";
 
 const ToTopBtn = () => {
   const [showButton, setShowButton] = useState(false);
@@ -22,18 +23,15 @@ const ToTopBtn = () => {
     };
   }, []);
 
-  const scrollToTop = () => {
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
+  const handleScrollToTop = () => {
+    scrollToTop({ behavior: "smooth" });
   };
   return (
     <>
       {showButton && (
         <button
           className={styles.toTopBtn}
-          onClick={scrollToTop}
+          onClick={handleScrollToTop}
           aria-label="Прокрутити вгору"
         >
           <svg

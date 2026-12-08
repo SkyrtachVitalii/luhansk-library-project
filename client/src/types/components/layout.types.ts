@@ -35,4 +35,12 @@ export interface PaginationProps {
   totalPages: number;
   onPageChange?: (page: number) => void;
   baseUrl?: string;
+  /** Селектор або #id цільового контейнера, до якого скролити з урахуванням хедера. */
+  scrollTarget?: string;
+  /** Додатковий відступ під sticky-хедером у пікселях (за замовчуванням 20). */
+  scrollOffset?: number;
+  /** Поведінка анімації скролу при переході по пагінації (за замовчуванням 'smooth'). */
+  scrollBehavior?: ScrollBehavior;
+  /** Вимкнути автоматичний скрол при зміні сторінки. */
+  disableAutoScroll?: boolean;
 }
