@@ -12,6 +12,15 @@ export const headerMenuItems: MenuItem[] = [
   { name: "Стати читачем", href: "/be-reader", id: "be-reader" },
   { name: "Електронний каталог", href: "/e-catalog", id: "e-catalog" },
   { name: "Бібліотекарю", href: "/profcas", id: "bibliotekaru" },
+  {
+    name: "Адмінпанель",
+    href: "/admin",
+    id: "admin",
+    requiresAuth: true,
+    allowedRoles: ["admin", "manager"],
+    matchPrefix: true,
+    prefetch: false,
+  },
   { name: "Увійти", href: "#login", id: "login" },
   { name: "Вийти", href: "#logout", id: "logout" },
 ];

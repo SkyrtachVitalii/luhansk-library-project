@@ -24,6 +24,7 @@ import { usePathname } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import { headerMenuItems } from "../../config/menus";
 import { authApi } from "../../api/auth";
+import type { IUser, MenuItem } from "@/types";
 
 const Header = () => {
   const headerRef = useRef<HTMLElement>(null);
@@ -31,7 +32,8 @@ const Header = () => {
   const { isGrayscale, toggleGrayscale, increaseFontSize, decreaseFontSize, resetAccessibility } = useAccessibility();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
-  const [isAuth, setIsAuth] = useState(false);
+  const [currentUser, setCurrentUser] = useState<IUser | null>(null);
+  const isAuth = currentUser !== null;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -41,9 +43,9 @@ const Header = () => {
         const data = await authApi.me(controller.signal);
 
         if (data && data.user) {
-          setIsAuth(true);
+          setCurrentUser(data.user);
         } else {
-          setIsAuth(false);
+          setCurrentUser(null);
         }
       } catch (error: unknown) {
         if (error instanceof Error && error.name === "AbortError") {
@@ -57,7 +59,7 @@ const Header = () => {
         ) {
           console.error("Error checking auth status:", error);
         }
-        setIsAuth(false);
+        setCurrentUser(null);
       }
     };
 
@@ -94,7 +96,7 @@ const Header = () => {
   const handleLogout = async () => {
     try {
       await authApi.logout();
-      setIsAuth(false);
+      setCurrentUser(null);
       window.location.href = "/";
     } catch (error) {
       console.error("Logout Error:", error);
@@ -102,12 +104,22 @@ const Header = () => {
   };
 
   const visibleMenuItems = headerMenuItems.filter((item) => {
-    if (isAuth) {
-      return item.id !== "login";
-    } else {
-      return item.id !== "logout";
+    if (item.id === "login") return !isAuth;
+    if (item.id === "logout") return isAuth;
+    if (item.allowedRoles) {
+      return currentUser !== null && item.allowedRoles.includes(currentUser.role);
     }
+    if (item.requiresAuth) {
+      return isAuth;
+    }
+    return true;
   });
+
+  const isItemActive = (item: MenuItem): boolean => {
+    if (pathname === item.href) return true;
+    if (item.matchPrefix && pathname.startsWith(`${item.href}/`)) return true;
+    return false;
+  };
 
   return (
     <header className={styles.header} ref={headerRef}>
@@ -136,10 +148,11 @@ const Header = () => {
         <nav className={styles.nav}>
           {visibleMenuItems.map((item) => (
             <Link
-              key={item.name}
+              key={item.id}
               href={item.href}
+              prefetch={item.prefetch}
               className={`${styles.navLink} ${
-                pathname === item.href ? styles.active : ""
+                isItemActive(item) ? styles.active : ""
               }`}
               onClick={(e) => {
                 if (item.id === "login") {
@@ -210,7 +223,7 @@ const Header = () => {
             <SheetContent
               side="top"
               showClose={true}
-              className="bg-[var(--accent-color1)] border-b border-[var(--header-control-border)] p-6 shadow-2xl text-[var(--foreground-header)]"
+              className="max-h-[100dvh] overflow-y-auto bg-[var(--accent-color1)] border-b border-[var(--header-control-border)] p-6 shadow-2xl text-[var(--foreground-header)]"
             >
               <div className="flex items-center justify-between pb-4 mb-4 border-b border-[var(--header-control-border)]">
                 <div className="flex items-center gap-3">
@@ -224,10 +237,11 @@ const Header = () => {
               <nav className="flex flex-col gap-2 font-medium text-base">
                 {visibleMenuItems.map((item) => (
                   <Link
-                    key={item.name}
+                    key={item.id}
                     href={item.href}
+                    prefetch={item.prefetch}
                     className={`py-3 px-4 rounded-lg transition-all ${
-                      pathname === item.href
+                      isItemActive(item)
                         ? "bg-[var(--accessibility-btn-bg)] text-[var(--accent-color1)] font-bold shadow-md"
                         : "text-[var(--foreground-header)] hover:bg-[var(--header-btn-hover-bg)]"
                     }`}

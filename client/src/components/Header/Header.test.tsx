@@ -1,7 +1,8 @@
 import React from 'react';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import Header from './Header';
 import { authApi } from '../../api/auth';
+import type { IUser, UserRole } from '@/types';
 
 let mockPathname = '/';
 
@@ -27,6 +28,21 @@ jest.mock('../../api/auth', () => ({
     logout: jest.fn(),
   },
 }));
+
+const createMockUser = (role: UserRole): IUser => ({
+  id: 1,
+  firstName: 'Ada',
+  lastName: 'Lovelace',
+  email: 'ada@test.com',
+  phone: '+380501234567',
+  dateOfBirth: '1990-01-01T00:00:00.000Z',
+  gender: 'Female',
+  address: 'Kyiv',
+  gdprConsent: true,
+  role,
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+});
 
 describe('Header', () => {
   beforeAll(() => {
@@ -89,5 +105,120 @@ describe('Header', () => {
       expect(authApi.me).toHaveBeenCalledTimes(2);
       expect(screen.getAllByText('Вийти').length).toBeGreaterThan(0);
     });
+  });
+
+  it('does not render Адмінпанель for guest users', async () => {
+    (authApi.me as jest.Mock).mockResolvedValue({
+      user: null,
+      isAuthenticated: false,
+    });
+
+    render(<Header />);
+
+    await waitFor(() => {
+      expect(authApi.me).toHaveBeenCalledTimes(1);
+    });
+
+    expect(screen.getAllByText('Увійти').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Адмінпанель')).not.toBeInTheDocument();
+  });
+
+  it('does not render Адмінпанель for regular user role', async () => {
+    (authApi.me as jest.Mock).mockResolvedValue({
+      user: createMockUser('user'),
+      isAuthenticated: true,
+    });
+
+    render(<Header />);
+
+    await waitFor(() => {
+      expect(screen.getAllByText('Вийти').length).toBeGreaterThan(0);
+    });
+
+    expect(screen.queryByText('Адмінпанель')).not.toBeInTheDocument();
+  });
+
+  it.each<UserRole>(['admin', 'manager'])(
+    'renders Адмінпанель directly before Вийти for %s role',
+    async (role) => {
+      (authApi.me as jest.Mock).mockResolvedValue({
+        user: createMockUser(role),
+        isAuthenticated: true,
+      });
+
+      const { container } = render(<Header />);
+
+      await waitFor(() => {
+        expect(screen.getByText('Адмінпанель')).toBeInTheDocument();
+      });
+
+      const nav = container.querySelector('nav');
+      expect(nav).not.toBeNull();
+      const navLinks = within(nav as HTMLElement).getAllByRole('link');
+      const linkLabels = navLinks.map((link) => link.textContent);
+
+      const adminIndex = linkLabels.indexOf('Адмінпанель');
+      const logoutIndex = linkLabels.indexOf('Вийти');
+
+      expect(adminIndex).toBeGreaterThan(-1);
+      expect(logoutIndex).toBe(adminIndex + 1);
+      expect(navLinks[adminIndex]).toHaveAttribute('href', '/admin');
+    },
+  );
+
+  it('highlights Адмінпанель as active on /admin and /admin/* routes only', async () => {
+    (authApi.me as jest.Mock).mockResolvedValue({
+      user: createMockUser('admin'),
+      isAuthenticated: true,
+    });
+
+    mockPathname = '/admin';
+    const { container, rerender } = render(<Header />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Адмінпанель')).toBeInTheDocument();
+    });
+
+    const nav = container.querySelector('nav') as HTMLElement;
+    expect(within(nav).getByText('Адмінпанель').className).toMatch(/active/);
+
+    mockPathname = '/admin/all-users';
+    rerender(<Header />);
+    expect(within(nav).getByText('Адмінпанель').className).toMatch(/active/);
+
+    mockPathname = '/news';
+    rerender(<Header />);
+    expect(within(nav).getByText('Адмінпанель').className).not.toMatch(/active/);
+  });
+
+  it('reveals Адмінпанель before Вийти after auth-change login for manager', async () => {
+    (authApi.me as jest.Mock)
+      .mockResolvedValueOnce({ user: null, isAuthenticated: false })
+      .mockResolvedValueOnce({
+        user: createMockUser('manager'),
+        isAuthenticated: true,
+      });
+
+    const { container } = render(<Header />);
+
+    await waitFor(() => {
+      expect(screen.getAllByText('Увійти').length).toBeGreaterThan(0);
+    });
+    expect(screen.queryByText('Адмінпанель')).not.toBeInTheDocument();
+
+    await act(async () => {
+      window.dispatchEvent(new Event('auth-change'));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Адмінпанель')).toBeInTheDocument();
+    });
+
+    const nav = container.querySelector('nav') as HTMLElement;
+    const linkLabels = within(nav)
+      .getAllByRole('link')
+      .map((link) => link.textContent);
+    const adminIndex = linkLabels.indexOf('Адмінпанель');
+    expect(linkLabels[adminIndex + 1]).toBe('Вийти');
   });
 });

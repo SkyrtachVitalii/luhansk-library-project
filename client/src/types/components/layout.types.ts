@@ -1,7 +1,17 @@
+import type { UserRole } from '../api/user.types';
+
 export interface MenuItem {
   name: string;
   href: string;
   id: string;
+  /** Показувати пункт лише авторизованим користувачам. */
+  requiresAuth?: boolean;
+  /** Якщо задано — показувати пункт лише користувачам із вказаними ролями. */
+  allowedRoles?: readonly UserRole[];
+  /** Підсвічувати активним також на дочірніх маршрутах (`${href}/*`). */
+  matchPrefix?: boolean;
+  /** Передається в `next/link` (для `/admin` вимикаємо prefetch). */
+  prefetch?: boolean;
 }
 
 export interface SocialLink {
