@@ -1,30 +1,31 @@
-// client/src/app/page.tsx
-"use client";
-import { useGetPostsQuery } from "@/lib/redux/services/postsApi";
-import Preloader from "@/components/Preloader/Preloader"; // <--- Імпортуємо
-import PostList from "@/components/PostList/PostList";
-import Sidebar from "@/components/Sidebar/Sidebar"; // Переконайтесь, що створили цей компонент
-import styles from "./page.module.scss";
+// client/src/app/(website)/page.tsx
+import type { Metadata } from 'next';
+import PostList from '@/components/PostList/PostList';
+import Sidebar from '@/components/Sidebar/Sidebar';
+import { postsServerApi } from '@/api/posts.server';
+import styles from './page.module.scss';
 
-export default function Home() {
-  const { data, isLoading } = useGetPostsQuery({ page: 1, limit: 7 });
-  const posts = data?.data || [];
+const LATEST_POSTS_LIMIT = 7;
+
+export const metadata: Metadata = {
+  description:
+    'Офіційний сайт Луганської обласної універсальної наукової бібліотеки: новини, електронний каталог, послуги для читачів та ресурси для бібліотекарів.',
+};
+
+export default async function Home() {
+  const posts = await postsServerApi.getLatest(LATEST_POSTS_LIMIT);
 
   return (
-    <Preloader isLoading={isLoading} type="local">
-      <div className={styles.homeGrid}>
-        {/* Ліва частина: Новини */}
-        <div className={styles.mainColumn}>
-          <PostList posts={posts} />
-        </div>
-
-        {/* Права частина: Сайдбар (Віджети) */}
-        <aside className={styles.sidebarColumn}>
-          <div className={styles.stickySidebar}>
-            <Sidebar />
-          </div>
-        </aside>
+    <div className={styles.homeGrid}>
+      {/* Ліва частина: Новини */}
+      <div className={styles.mainColumn}>
+        <PostList posts={posts} />
       </div>
-    </Preloader>
+
+      {/* Права частина: Сайдбар (Віджети) */}
+      <aside className={styles.sidebarColumn}>
+        <Sidebar />
+      </aside>
+    </div>
   );
 }

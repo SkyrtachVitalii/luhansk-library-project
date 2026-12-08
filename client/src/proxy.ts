@@ -2,8 +2,9 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { jwtVerify } from 'jose';
 
+// Бекенд кладе в токен `userId` як Int з Postgres, а не колишній ObjectId.
 interface JwtPayload {
-  userId?: string;
+  userId?: number;
   role?: string;
   exp?: number;
 }

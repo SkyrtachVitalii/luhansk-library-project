@@ -1,41 +1,19 @@
-"use client";
-
-import SafeHTML from '@/components/SafeHTML/SafeHTML';
-import { useGetPostsQuery } from '@/lib/redux/services/postsApi';
-import Preloader from '@/components/Preloader/Preloader';
-import AsideMenu from '@/components/AsideMenu/AsideMenu';
+import type { Metadata } from 'next';
+import ContentPage from '@/components/ContentPage/ContentPage';
 import { librarianSidebarMenu } from '@/config/menus';
 
-export default function AboutPage() {
-  const { data, isLoading, error } = useGetPostsQuery({
-    category: 'laws', // <--- ЗМІНИЛИ КАТЕГОРІЮ
-    lang: 'uk',
-    limit: 1,
-  });
+export const metadata: Metadata = {
+  title: 'Законодавство',
+  description:
+    'У цьому розділі розміщені законодавчі та інструктивні документи, що стосуються діяльності бібліотек України.',
+};
 
-  const post = data?.data?.[0];
-
-  if (error) return <div className="container py-10 text-red-500">Помилка.</div>;
-
+export default function LawsPage() {
   return (
-    <Preloader isLoading={isLoading} type="local">
-      <div className="container py-10">
-        <div className="layout-grid">
-          
-          <AsideMenu items={librarianSidebarMenu} />
-
-          <div className="layout-content content-body">
-            {post ? (
-              <>
-                <SafeHTML html={post.content} />
-              </>
-            ) : (
-              !isLoading && <p>Інформація про бібліотеку готується до публікації.</p>
-            )}
-          </div>
-
-        </div>
-      </div>
-    </Preloader>
+    <ContentPage
+      category="laws"
+      menu={librarianSidebarMenu}
+      emptyMessage="Добірка нормативних документів готується до публікації."
+    />
   );
 }
