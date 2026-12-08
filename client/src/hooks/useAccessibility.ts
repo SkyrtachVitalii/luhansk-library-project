@@ -11,15 +11,18 @@ export function useAccessibility() {
   const [isGrayscale, setIsGrayscale] = useState(false);
 
   useEffect(() => {
-    // Load from local storage on mount
-    const storedFontSize = localStorage.getItem("a11y-font-size");
-    if (storedFontSize) {
-      setFontSizePercent(parseInt(storedFontSize, 10));
-    }
-    const storedGrayscale = localStorage.getItem("a11y-grayscale");
-    if (storedGrayscale === "true") {
-      setIsGrayscale(true);
-    }
+    // Load from local storage on mount via async frame callback to avoid cascading render warning
+    const frame = requestAnimationFrame(() => {
+      const storedFontSize = localStorage.getItem("a11y-font-size");
+      if (storedFontSize) {
+        setFontSizePercent(parseInt(storedFontSize, 10));
+      }
+      const storedGrayscale = localStorage.getItem("a11y-grayscale");
+      if (storedGrayscale === "true") {
+        setIsGrayscale(true);
+      }
+    });
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   useEffect(() => {

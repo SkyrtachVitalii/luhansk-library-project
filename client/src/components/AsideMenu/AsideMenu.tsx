@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react"; // <--- Додали хуки
+import React, { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MenuItem, TimeoutId } from "@/types";
@@ -10,37 +10,32 @@ interface AsideMenuProps {
   items: MenuItem[];
 }
 
+const subscribeToHash = (onStoreChange: () => void) => {
+  let clickTimer: TimeoutId = null;
+  const handleClick = () => {
+    clickTimer = setTimeout(onStoreChange, 50);
+  };
+
+  window.addEventListener("hashchange", onStoreChange);
+  window.addEventListener("click", handleClick);
+
+  return () => {
+    window.removeEventListener("hashchange", onStoreChange);
+    window.removeEventListener("click", handleClick);
+    if (clickTimer) clearTimeout(clickTimer);
+  };
+};
+
+const getHashSnapshot = () => window.location.hash;
+const getServerHashSnapshot = () => "";
+
 const AsideMenu: React.FC<AsideMenuProps> = ({ items }) => {
   const pathname = usePathname();
-
-  // 1. Стейт для зберігання поточного якоря (наприклад, "#stat")
-  const [currentHash, setCurrentHash] = useState("");
-
-  // 2. Слідкуємо за зміною хешу в адресному рядку
-  useEffect(() => {
-    // Встановлюємо початкове значення (бо на сервері window не існує)
-    setCurrentHash(window.location.hash);
-
-    const handleHashChange = () => {
-      setCurrentHash(window.location.hash);
-    };
-
-    let clickTimer: TimeoutId = null;
-    const handleClick = () => {
-      clickTimer = setTimeout(() => setCurrentHash(window.location.hash), 50);
-    };
-
-    // Слухаємо подію зміни хешу
-    window.addEventListener("hashchange", handleHashChange);
-    // Слухаємо клік, щоб оновити стан миттєво
-    window.addEventListener("click", handleClick);
-
-    return () => {
-      window.removeEventListener("hashchange", handleHashChange);
-      window.removeEventListener("click", handleClick);
-      if (clickTimer) clearTimeout(clickTimer);
-    };
-  }, []);
+  const currentHash = useSyncExternalStore(
+    subscribeToHash,
+    getHashSnapshot,
+    getServerHashSnapshot,
+  );
 
   const isActive = (itemHref: string) => {
     // Формуємо повний поточний шлях (шлях + якір)
@@ -89,10 +84,6 @@ const AsideMenu: React.FC<AsideMenuProps> = ({ items }) => {
               key={item.id}
               href={item.href}
               className={`${styles.menuItem} ${activeClass}`}
-              // Додатково оновлюємо хеш при кліку вручну
-              onClick={() => {
-                if (item.href.startsWith("#")) setCurrentHash(item.href);
-              }}
             >
               {item.name}
             </Link>

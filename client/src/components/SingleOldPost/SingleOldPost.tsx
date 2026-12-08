@@ -2,6 +2,7 @@
 
 import React, { useMemo } from "react";
 import parse, { DOMNode, Element } from "html-react-parser";
+import DOMPurify from "isomorphic-dompurify";
 import { IPost } from "@/types";
 import OldCarousel from "../OldCarousel/OldCarousel";
 import styles from "./SingleOldPost.module.scss";
@@ -48,7 +49,10 @@ const extractImagesFromNode = (node: DOMNode): string[] => {
 const SingleOldPost: React.FC<SingleOldPostProps> = ({ post }) => {
   
   const sanitizedContent = useMemo(() => {
-    return prepareContent(post.content);
+    const prepared = prepareContent(post.content);
+    return DOMPurify.sanitize(prepared, {
+      ADD_ATTR: ["target", "rel"],
+    });
   }, [post.content]);
 
   const parseOptions = {

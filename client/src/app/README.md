@@ -1,44 +1,50 @@
 # App Router Structure (`client/src/app`)
 
-Ця папка містить структуру маршрутів та сторінок веб-додатку на базі **Next.js App Router**.
+Ця папка містить структуру маршрутів, макетів і API Route Handlers на базі **Next.js 16 App Router**.
 
 ---
 
-## 🗺 Структура маршрутизації
+## Структура маршрутизації
 
 ### 1. Публічна частина — Route Group `(website)`
-Усі сторінки публічного веб-сайту об'єднані в групу `(website)`, що дозволяє використовувати єдиний `layout.tsx` (з Header, Footer, Sidebar, Preloader):
-- `/` — Головна сторінка з carousel та останніми публікаціями.
-- `/news` — Новини бібліотеки.
-- `/article/[slug]` — Динамічний перегляд конкретної статті або архівного поста.
-- `/about`, `/history`, `/contacts` — Інформаційні сторінки.
-- `/laws`, `/methods`, `/projects`, `/publications`, `/recommends`, `/reports`, `/services`, `/trains`, `/lula`, `/luglibs`, `/analitics`, `/nonstopleaning`, `/profcas` — Тематичні розділи бібліотечної діяльності.
+Спільний макет `layout.tsx` (Header + Footer) для публічних сторінок:
+- `/` — Головна сторінка з останніми публікаціями та сайдбаром.
+- `/news`, `/recommends`, `/analitics`, `/nonstopleaning` — Пагіновані списки публікацій (`PostsListPage` з `?page=`).
+- `/article/[slug]` — Перегляд архівної або нової статті (`SingleOldPost` + SEO `generateMetadata`).
+- `/about`, `/history`, `/contacts`, `/laws`, `/methods`, `/projects`, `/publications`, `/reports`, `/services`, `/trains`, `/lula`, `/luglibs`, `/profcas` — Тематичні сторінки (`ContentPage` із кешованим ISR-контентом).
+- `/be-reader` — Сторінка «Стати читачем» із вбудованою формою `RegisterForm`.
+- `/calendar`, `/e-catalog` — Заглушки `ComingSoon` до впровадження відповідних модулів (без 404).
 
-### 2. Адмін-панель — Маршрут `admin`
-Панель керування вмістом та користувачами системи (доступ лише авторизованим користувачам з ролями `admin` або `manager`):
-- `/admin` — Головна сторінка адмін-панелі.
-- `/admin/all-users` — Таблиця керування користувачами (доступна тільки ролі `admin`).
+### 2. Реєстрація та вхід
+- `/register` — Публічна сторінка реєстрації читача (`RegisterForm`).
+- `LoginModal` (у `app/layout.tsx` всередині `ThemeProvider`) — модальне вікно входу за хешем `#login`.
 
-### 3. Авторизація та Реєстрація
-- `/register` — Сторінка реєстрації нових користувачів.
-- Модальні вікна входу (`LoginModal`) інтегровані в загальний `Header`.
+### 3. Адмін-панель — Маршрут `admin`
+Доступ закритий через `src/proxy.ts` і серверну перевірку `getSession()` в `admin/layout.tsx` (ролі `admin` і `manager`):
+- `/admin` — Головна сторінка панелі.
+- `/admin/all-users` — Керування користувачами (тільки `admin`; модалка `AddNewUser`, видалення та перехід на редагування).
+- `/admin/edit-user/[id]` — Сторінка редагування користувача (`EditUserForm`, тільки `admin`).
+- `/admin/all-posts`, `/admin/add-post`, `/admin/calendar` — Сторінки-заглушки `ComingSoon` («У розробці v1.1»).
+
+### 4. First-Party API Route Handlers (`app/api/auth/`)
+- `POST /api/auth/login` — Проксує логін на NestJS і встановлює `httpOnly` cookie `token` строком на **48 годин** (синхронізовано з серверним `JWT_EXPIRES_IN`).
+- `POST /api/auth/logout` — Очищує cookie `token`.
+- `GET /api/auth/me` — Миттєво повертає `{ user: null, isAuthenticated: false }` без запиту на бекенд, якщо куки `token` немає (запобігає холодному старту Neon для анонімних відвідувачів). Якщо кука є — перевіряє її на бекенді й очищує при `401`.
 
 ---
 
-## 🔒 Перевірка сесії (Authentication)
+## Перевірка сесії в Server Components
 
-Серверні компоненти (Server Components) отримують інформацію про поточного користувача через утиліту `getSession()` з `@/lib/api`:
 ```typescript
-import { getSession } from "@/lib/api";
+import { getSession } from "@/api/auth.server";
 
 const session = await getSession();
-// Отримуємо об'єкт { id, email, role, firstName, lastName } або null
+// Повертає IUser або null
 ```
-Запит передає HTTP-only куку `token` на Express-бекенд (`/api/auth/me`), забезпечуючи безпеку сесії без зберігання токенів у `localStorage`.
 
 ---
 
-## 🎨 Стилі та Макети
-- **`globals.scss`** — Глобальні стилі, нормалізація CSS, підсистема CSS-змінних для світлої (`:root`) та темної (`.dark`) тем, адаптивна сітка (`.layout-grid`), захист від переповнення контенту (`.content-body` з горизонтальним скролом для `table`/`iframe` та `overflow-wrap: break-word`) та шрифт Inter/Roboto/Tahoma.
-- **`layout.tsx`** — Кореневий макет, що підключає Redux `StoreProvider` та `ThemeProvider`.
-- **`loading.tsx` & `not-found.tsx`** — Стандартні інтерфейси завантаження та сторінки 404.
+## Стилі та службові файли
+- **`globals.scss`** — CSS-змінні світлої (`:root`) та темної (`.dark`) тем, адаптивна сітка `.layout-grid`, `.content-body`.
+- **`layout.tsx`** — Кореневий макет (`Providers`, `ThemeProvider`, `LoginModal`).
+- **`loading.tsx`**, **`not-found.tsx`**, **`(website)/error.tsx`** — Стандартизовані стани завантаження, 404 та межа помилок.

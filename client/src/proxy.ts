@@ -9,6 +9,21 @@ interface JwtPayload {
   exp?: number;
 }
 
+export function getProxyJwtSecret(): string | null {
+  const secret = process.env.JWT_SECRET?.trim();
+  if (secret) {
+    return secret;
+  }
+
+  const isProduction =
+    process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+  if (isProduction) {
+    return null;
+  }
+
+  return 'fallback_secret_key';
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -20,8 +35,13 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL('/', request.url));
   }
 
+  const jwtSecret = getProxyJwtSecret();
+  if (!jwtSecret) {
+    console.error('Proxy JWT_SECRET is not configured in production environment');
+    return NextResponse.redirect(new URL('/', request.url));
+  }
+
   try {
-    const jwtSecret = process.env.JWT_SECRET || 'fallback_secret_key';
     const secretKey = new TextEncoder().encode(jwtSecret);
 
     const { payload } = await jwtVerify<JwtPayload>(token, secretKey);

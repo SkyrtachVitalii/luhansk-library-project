@@ -1,91 +1,85 @@
-# Luhansk Library — Client Module (Next.js Application)
+# Luhansk Library — Client Module (Next.js 16 Application)
 
-Фронтенд-частина веб-порталу Луганської обласної універсальної наукової бібліотеки. Додаток побудований на **Next.js 16 (App Router)** із суворим дотриманням **Client-Server архітектури** та повної типізації **TypeScript**.
+Фронтенд-частина вебпорталу Луганської обласної універсальної наукової бібліотеки (версія **v1.0**). Додаток побудований на **Next.js 16.5 (App Router)** і **React 19.3** з чітким розділенням відповідальності між клієнтом та сервером **NestJS**.
 
 ---
 
-## 🏗 Архітектура та Декаплінг (Decoupling)
+## Архітектура та взаємодія з бекендом
 
-Фронтенд працює **виключно через HTTP API (REST) та WebSockets (Socket.io)** з бекенд-сервером Express (`server`). 
-Клієнтський модуль **не містить прямих підключень до бази даних** (MongoDB/Mongoose), не виконує прямої роботи з драйверами БД і не використовує локальні серверні маршрути для роботи з даними.
+Фронтенд працює **виключно через HTTP REST API** із бекенд-сервером `server` (NestJS 11 + Prisma 7 + Neon PostgreSQL). Клієнтський модуль не містить прямих підключень до бази даних.
 
 ```mermaid
 graph LR
-    User[Користувач / Браузер] --> Client[Next.js Client App Router]
-    Client -->|HTTP REST API / Credentials| Express[Express Server :5000]
-    Client -->|WebSocket Events| Express
-    Express --> Database[(MongoDB Atlas / Local)]
-    Express --> Cloudinary[Cloudinary CDN]
+    Browser[Браузер] -->|ISR / SSR| Next[Next.js 16 App Router]
+    Browser -->|POST /api/auth/login, logout & GET /auth/me| AuthRoutes[Next.js Route Handlers]
+    AuthRoutes -->|First-Party Cookie| Nest[NestJS Server :5000 / Vercel]
+    Browser -->|/api/users/*, /api/upload| Rewrites[Next.js rewrites]
+    Rewrites --> Nest
+    Next -->|revalidate + React.cache| Nest
+    Nest --> Neon[(Neon PostgreSQL)]
+    Nest --> Cloudinary[Cloudinary CDN]
 ```
 
----
-
-## 🛠 Технологічний Стек
-
-- **Фреймворк:** Next.js `v16.2.4` (App Router) + React `v19.2.5`
-- **Мова:** TypeScript `v5.x`
-- **Стейт-менеджмент:** Redux Toolkit `v2.11.0` + RTK Query (`@reduxjs/toolkit/query/react`)
-- **Стилізація:** SCSS / Sass Modules (`*.module.scss`) `v1.89.2`
-- **Анімації:** GSAP (GreenSock Animation Platform) `v3.14.2`
-- **Авторизація & Middleware:** `jose` (перевірка та валідація JWT-токена в Edge Middleware)
-- **Real-time зв'язок:** Socket.io-client `v4.8.1`
-- **Парсинг архівного вмісту:** `html-react-parser` `v5.2.10`
+> **Примітка для v1.1+:** Пакети `socket.io-client` (`src/lib/socket.ts`) та Redux Toolkit (`src/lib/redux/`) збережені в проєкті як підготовка до наступної ітерації (реалтайм-сповіщення та блоковий редактор новин).
 
 ---
 
-## ⚙️ Змінні оточення (Environment Variables)
+## Технологічний стек
 
-Для роботи додатку необхідно створити файл `.env.local` у корені папки `client`:
+- **Фреймворк:** Next.js `v16.5.x` (App Router, `src/proxy.ts`) + React `v19.3.x`
+- **Мова та рантайм:** TypeScript `v5.9.x`, Node.js `24.x` LTS
+- **Стилізація та UI:** SCSS Modules (`*.module.scss`) + Tailwind CSS `v3.4` + `@base-ui/react` / `shadcn` + `next-themes`
+- **Анімації:** GSAP `v3.15.x`
+- **Безпека та HTML:** `jose` (перевірка JWT у `proxy.ts`), `isomorphic-dompurify@3.19.0` (XSS-санітизація в `SafeHTML` та `SingleOldPost`)
+- **Резерв v1.1+:** Redux Toolkit `v2.16.x`, `socket.io-client` `v4.8.x`
+- **Тестування:** Jest `v30.5.x` + `@testing-library/react` + `jest-environment-jsdom`
+
+---
+
+## Змінні оточення (Environment Variables)
+
+Для локальної розробки скопіюйте [`.example.env`](./.example.env) у `.env.local` в папці `client` (або задайте змінні для Build + Runtime на Vercel):
 
 ```env
-# URL нашого Express бекенду
+# Внутрішня адреса NestJS-бекенду для SSR, Route Handlers і next.config.ts rewrites
+BACKEND_API_URL=http://localhost:5000
+
+# Публічна адреса бекенду (резерв під WebSockets у v1.1)
 NEXT_PUBLIC_API_URL=http://localhost:5000
 
-# Початковий URL публічного сайту (для метатегів та SEO)
+# Публічний URL фронтенду (для metadataBase та OpenGraph)
 PUBLIC_SITE_URL=http://localhost:3000
 
-# Секретний ключ для перевірки JWT (має збігатися з бекендом)
+# Секретний ключ для перевірки JWT у proxy.ts (має бути ідентичним серверному)
 JWT_SECRET=your_jwt_secret_key
 ```
 
 ---
 
-## 🚀 Скрипти запуску
+## Скрипти запуску (Node.js 24.x LTS)
 
-Здійснюйте запуск команд з папки `client`:
+Усі команди виконуються з папки `client`:
 
-- **Режим розробки:**
-  ```bash
-  npm run dev
-  ```
-  Додаток доступний за адресою `http://localhost:3000`.
-
-- **Збірка для продакшену:**
-  ```bash
-  npm run build
-  ```
-
-- **Запуск зібраного продакшен-сервера:**
-  ```bash
-  npm run start
-  ```
-
-- **Перевірка коду (Лінтер):**
-  ```bash
-  npm run lint
-  ```
+```bash
+npm run dev        # режим розробки на http://localhost:3000
+npm run lint       # перевірка ESLint (eslint .)
+npx next typegen   # генерація route-типів Next.js
+npx tsc --noEmit   # перевірка типів TypeScript
+npm run test       # запуск Jest + RTL тестів
+npm run build      # продакшен-збірка
+npm run start      # запуск зібраного додатка
+```
 
 ---
 
-## 📂 Структура каталогу `client/src`
+## Структура каталогу `client/src`
 
-- **`proxy.ts`** — Централізований захист роутів `/admin/*` на рівні Edge/Node HTTP-запитів за допомогою бібліотеки `jose` (нова конвенція Next.js 16).
-- **`app/`** — Маршрутизація Next.js App Router (Route groups: `(website)`, `admin`, `register`, API Route Handlers у `app/api/auth/` для створення First-Party cookies).
-- **`components/`** — Реутилізовні UI-компоненти (Header, Footer, PostList, SingleOldPost, Auth, Admin, Preloader, SafeHTML, UI Primitives/DropdownMenu з підтримкою тем та доступності).
-- **`config/`** — Константи, шляхи медіафайлів (Cloudinary CDN), меню сайту.
-- **`context/`** — React Context (ThemeContext для перемикання світлої/темної теми).
-- **`hooks/`** — Кастомні React-хуки (`useTheme`, `useWindowWidth`).
-- **`lib/`** — Налаштування Redux Store, RTK Query (`postsApi`), HTTP-хелпери (`api.ts`), Socket.io клієнт (`socket.ts`).
-- **`types/`** — Модулі типізації TypeScript (`post.types.ts`, `user.types.ts`, `layout.types.ts`, `theme.types.ts`).
-- **`utils/`** — Утиліти форматування та обробки даних (`fixLegacyContent.ts`).
-
+- **`proxy.ts`** — захист маршрутів `/admin/:path*` через `jose` (fail-closed у production за відсутності `JWT_SECRET`).
+- **`api/`** — клієнтські (`auth.ts`, `users.ts`, `config.ts`) та серверні (`auth.server.ts`, `posts.server.ts`, `users.server.ts`) API-клієнти.
+- **`app/`** — маршрути App Router: `(website)`, `admin`, `register`, та first-party Route Handlers `api/auth/{login,logout,me}`.
+- **`components/`** — модульні UI-компоненти (Header, Footer, PostList, SingleOldPost, SafeHTML, RegisterForm, EditUserForm, AdminAllUsers, AddNewUser, ComingSoon, UI Primitives).
+- **`config/`** — меню сайту (`menus.ts`) та константи (`constants.ts`).
+- **`hooks/`** — кастомні хуки (`useAccessibility.ts`, `useWindowWidth.ts`).
+- **`lib/`** — утиліта `cn()` (`utils.ts`), резерв Redux Store (`redux/`) та `socket.ts`.
+- **`types/`** — централізовані TypeScript-інтерфейси (`api/`, `common/`, `components/`, `hooks/`, `store/`).
+- **`utils/`** — постпроцесинг архівного HTML (`fixLegacyContent.ts`).
