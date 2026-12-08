@@ -1,43 +1,32 @@
-# Core Library & State Management (`client/src/lib`)
+# Core Library & State Management (`client/src/lib` та `client/src/api`)
 
-Папка `lib` містить ядро стейт-менеджменту (Redux Toolkit), послуги взаємодії з бекенд REST API та підключення до веб-сокетів.
-
----
-
-## 📦 Redux Toolkit (`client/src/lib/redux`)
-
-Управління станом додатку побудовано на **Redux Toolkit v2**:
-
-### 1. Store та Провайдер
-- **`store.ts`** — Конфігурація Redux store. Сторінки сайту більше не ходять у RTK Query: пости вантажить `@/api/posts.server` на сервері.
-- **`StoreProvider.tsx`** — Client Component провайдер (`<Provider store={store}>`), що обгортає додаток у `layout.tsx`.
-
-### 2. Redux Slice — `slices/postsSlice.ts`
-- Зберігає локальний стан вибраної категорії, поточної сторінки або фільтрів.
+Папка `lib` містить утиліту класів, налаштування Redux Toolkit та клієнт WebSockets (зарезервовані під v1.1). HTTP-запити до бекенду організовані в `client/src/api/`.
 
 ---
 
-## 🌐 HTTP API Client (`client/src/api/`)
+## HTTP API Client (`client/src/api/`)
 
-Серверні фетчери для **Server Components** (`posts.server.ts`, `auth.server.ts`, `users.server.ts`):
-
-- **`postsServerApi.getPageContent(category, lang)`** — один архівний пост, який є вмістом статичної сторінки.
-- **`postsServerApi.getList({ category, page, lang })`** — стрічка з пагінацією.
-- **`postsServerApi.getPost(oldId)`** — стаття за архівним ID.
-- **`getSession()`** — читає JWT з httpOnly-куки і питає бекенд `/api/auth/me`.
+- **`config.ts`** — `BACKEND_URL` (серверний, з нормалізацією `localhost` -> `127.0.0.1`), `PUBLIC_BACKEND_URL`, `API_URL`, `FETCH_TIMEOUT_MS` (15 с) та уніфікована обгортка `fetchApi<T>`.
+- **`auth.ts` / `auth.server.ts`** — клієнтський `authApi` (`login`, `logout`, `me`, `register`) і серверний `getSession()`.
+- **`posts.server.ts`** — серверні методи `getList`, `getLatest`, `getPageContent`, `getPost` із `React.cache()`, тегами `posts:*` та `revalidate` (1 год для списків, 24 год для архіву).
+- **`users.ts` / `users.server.ts`** — клієнтський `usersApi` (`createUser`, `updateUser`, `deleteUser`) та серверний `usersServerApi` (`getAllUsers`, `getUserById`).
 
 ---
 
-## 🔌 WebSockets (`client/src/lib/socket.ts`)
+## Redux Toolkit (`client/src/lib/redux/`) — резерв під v1.1+
 
-Налаштування **Socket.io** клієнта для зв'язку в реальному часі:
-```typescript
-import { io } from 'socket.io-client';
+- **`store.ts`** — конфігурація store. У v1.0 публічні сторінки завантажуються на сервері через `posts.server.ts`.
+- **`StoreProvider.tsx`** — клієнтський `<Provider store={store}>`.
+- **`slices/postsSlice.ts`** — заготовка слайсу для майбутньої клієнтської логіки адмінки.
 
-const URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+---
 
-export const socket = io(URL, {
-  autoConnect: false, // Підключення викликається вручну у потрібному місці
-});
-```
-Забезпечує синхронізацію нових сповіщень та подій між сервером та клієнтом.
+## WebSockets (`client/src/lib/socket.ts`) — резерв під v1.1
+
+Клієнт `socket.io-client` підключений до `PUBLIC_BACKEND_URL` з `autoConnect: false`. Шлюз на стороні NestJS і реалтайм-функціонал заплановані на версію **v1.1** (після переїзду з Vercel Serverless на stateful-хостинг).
+
+---
+
+## Утиліти (`client/src/lib/utils.ts`)
+
+- **`cn(...inputs)`** — об'єднання Tailwind-класів через `clsx` + `tailwind-merge`.

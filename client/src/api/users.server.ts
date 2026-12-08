@@ -14,4 +14,11 @@ export const usersServerApi = {
       cache: 'no-store',
     });
   },
+
+  getUserById: (id: number, token: string) => {
+    return fetchApi<IUser>(`/api/users/${id}`, {
+      headers: { Cookie: `token=${token}` },
+      cache: 'no-store',
+    });
+  },
 };

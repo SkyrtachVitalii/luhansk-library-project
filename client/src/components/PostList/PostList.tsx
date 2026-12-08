@@ -26,7 +26,7 @@ export default function PostList({ posts }: PostListProps) {
 
   return (
     <div className={styles.postsContainer}>
-      {posts.map((post: IPost) => {
+      {posts.map((post: IPost, index: number) => {
         // Перевіряємо, чи це архівний пост
         const isArchived = post.tags?.includes("archive");
         const postUrl = getPostUrl(post);
@@ -52,8 +52,7 @@ export default function PostList({ posts }: PostListProps) {
                   alt={post.title}
                   fill
                   sizes="(max-width: 768px) 100vw, (max-width: 1200px) 75vw, 800px"
-                  // priority можна вираховувати, якщо передавати index, але поки приберемо або залишимо false
-                  priority={false}
+                  loading={index === 0 ? "eager" : "lazy"}
                 />
               </div>
             ) : (

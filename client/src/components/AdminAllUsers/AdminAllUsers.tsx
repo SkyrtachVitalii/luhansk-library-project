@@ -1,25 +1,37 @@
 "use client";
 
-import styles from "./AdminAllUsers.module.scss";
+import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import styles from "./AdminAllUsers.module.scss";
 import { usersApi } from "../../api/users";
 import { tableUserData } from "@/types";
+import AddNewUser from "../AddNewUser/AddNewUser";
 
 interface AdminAllUsersProps {
   users: tableUserData[];
   isSuperAdmin: boolean; // Тільки адмін бачить кнопку "Додати" і "Видалити"
 }
 
-export default function AdminAllUsers({ users, isSuperAdmin }: AdminAllUsersProps) {
-  
+export default function AdminAllUsers({
+  users,
+  isSuperAdmin,
+}: AdminAllUsersProps) {
+  const router = useRouter();
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+
   const handleDelete = async (id: number, name: string) => {
-    if (!confirm(`Ви впевнені, що хочете видалити користувача "${name}"?`)) return;
-    
+    if (!confirm(`Ви впевнені, що хочете видалити користувача "${name}"?`)) {
+      return;
+    }
+
     try {
       await usersApi.deleteUser(id);
-      window.location.reload();
-    } catch (err) {
-      alert("Помилка під час видалення");
+      router.refresh();
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : "Помилка під час видалення";
+      alert(message);
     }
   };
 
@@ -28,9 +40,13 @@ export default function AdminAllUsers({ users, isSuperAdmin }: AdminAllUsersProp
       <div className={styles.header}>
         <h1>Користувачі</h1>
         {isSuperAdmin && (
-          <Link href="/admin/add-user" className={styles.btnAdd}>
+          <button
+            type="button"
+            onClick={() => setIsAddModalOpen(true)}
+            className={styles.btnAdd}
+          >
             <span>+</span> Додати користувача
-          </Link>
+          </button>
         )}
       </div>
 
@@ -59,14 +75,17 @@ export default function AdminAllUsers({ users, isSuperAdmin }: AdminAllUsersProp
                 <td>{new Date(user.createdAt).toLocaleDateString("uk-UA")}</td>
                 <td>{new Date(user.updatedAt).toLocaleDateString("uk-UA")}</td>
                 <td className={styles.actions}>
-                  {/* Кнопка Редагувати (доступна всім, хто бачить таблицю) */}
-                  <Link href={`/admin/edit-user/${user.id}`} className={`${styles.iconBtn} ${styles.edit}`} title="Редагувати">
+                  <Link
+                    href={`/admin/edit-user/${user.id}`}
+                    className={`${styles.iconBtn} ${styles.edit}`}
+                    title="Редагувати"
+                  >
                     ✎
                   </Link>
 
-                  {/* Кнопка Видалити (Тільки Адмін) */}
                   {isSuperAdmin && (
-                    <button 
+                    <button
+                      type="button"
                       onClick={() => handleDelete(user.id, user.name)}
                       className={`${styles.iconBtn} ${styles.delete}`}
                       title="Видалити"
@@ -80,10 +99,17 @@ export default function AdminAllUsers({ users, isSuperAdmin }: AdminAllUsersProp
           </tbody>
         </table>
       </div>
-      
+
       <div style={{ fontSize: "0.9rem", color: "#666", padding: "10px" }}>
         Показано {users.length} записів.
       </div>
+
+      {isAddModalOpen && (
+        <AddNewUser
+          onClose={() => setIsAddModalOpen(false)}
+          onSuccess={() => router.refresh()}
+        />
+      )}
     </div>
   );
 }

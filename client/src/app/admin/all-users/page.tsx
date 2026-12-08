@@ -1,9 +1,15 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { getSession } from "@/api/auth.server";
 import { usersServerApi } from "@/api/users.server";
 import AdminAllUsers from "@/components/AdminAllUsers/AdminAllUsers";
 import { tableUserData } from "@/types";
 
 export default async function AllUsersPage() {
+  const session = await getSession();
+  if (!session) redirect("/");
+  if (session.role !== "admin") redirect("/admin/all-posts");
+
   const cookieStore = await cookies();
   const token = cookieStore.get("token")?.value || "";
 
@@ -25,9 +31,9 @@ export default async function AllUsersPage() {
   }
 
   return (
-    <AdminAllUsers 
-      users={users} 
-      isSuperAdmin={true} 
+    <AdminAllUsers
+      users={users}
+      isSuperAdmin={session.role === "admin"}
     />
   );
-}
+}

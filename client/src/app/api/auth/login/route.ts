@@ -29,7 +29,7 @@ export async function POST(request: Request) {
         secure: isProduction,
         sameSite: 'lax',
         path: '/',
-        maxAge: 7 * 24 * 60 * 60, // 7 днів
+        maxAge: 48 * 60 * 60, // 48 годин (2 дні) — синхронізовано з JWT_EXPIRES_IN бекенду
       });
     }
 

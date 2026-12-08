@@ -1,16 +1,18 @@
 # TypeScript Interfaces & Types (`client/src/types`)
 
-Папка містить централізовані оголошення інтерфейсів та типів TypeScript для всього клієнтського додатку.
+Централізовані модулі типізації TypeScript для всього клієнтського додатка. Точка реекспорту — `index.ts`.
 
 ---
 
-## 📋 Огляд модулів типізації
+## Структура модулів типізації
 
-| Файл | Опис типів |
+| Папка / Файл | Призначення |
 | :--- | :--- |
-| **`post.types.ts`** | **`IPost`**: пост з Prisma/Postgres (`id: number`, `oldId`, `lang`, `category`, `createdAt`). `getPostUrl()` будує канонічну адресу. **`PostLang`**, **`PostCategory`**: закриті переліки. |
-| **`user.types.ts`** | **`IUser`**: користувач без `passwordHash` (`id: number`). **`tableUserData`**: рядок таблиці адмінки. **`SessionPayload`**: JWT (`userId: number`). **`UserRole`**: `"user" \| "manager" \| "admin"`. |
-| **`layout.types.ts`** | Типи пропсів для макетів та компонентів навігації. |
-| **`theme.types.ts`** | Типи для перемикання теми оформлення (`"light" \| "dark"`). |
-| **`preloader.types.ts`** | Стейт та пропси анімованого прелоадера. |
-| **`index.ts`** | Головна точка експорту найуживаніших інтерфейсів (`export * from './post.types'`, `export * from './user.types'`). |
+| **`api/api.types.ts`** | Спільні типи відповідей API (`PostsResponse`, пагінація, помилки). |
+| **`api/post.types.ts`** | `IPost`, `PostLang`, `PostCategory`, `POST_LANGS`, `POST_CATEGORIES`, `getPostUrl()`. |
+| **`api/user.types.ts`** | `IUser` (без `passwordHash`), `UserRole` (`"user" \| "manager" \| "admin"`), `UserGender`, `SessionPayload`, `tableUserData`. |
+| **`components/layout.types.ts`** | `MenuItem`, `SocialLink`, `SocialHelp` та пропси макетів навігації. |
+| **`components/preloader.types.ts`** | Типи стану та пропсів анімованого прелоадера. |
+| **`common/timer.types.ts`** | Допоміжний тип таймера `TimeoutId`. |
+| **`hooks/index.ts`** | Типи кастомних хуків клієнта. |
+| **`store/index.ts`** | Типи Redux-стану (`RootState`, `AppDispatch` реекспорти/контракти). |

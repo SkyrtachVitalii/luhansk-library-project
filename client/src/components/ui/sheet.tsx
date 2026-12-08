@@ -62,7 +62,7 @@ function SheetContent({
         data-slot="sheet-content"
         initialFocus={false}
         className={cn(
-          "fixed z-[1001] gap-4 bg-background p-6 shadow-2xl transition-all duration-350 ease-[cubic-bezier(0.32,0.72,0,1)] outline-none transform-gpu",
+          "fixed z-[1001] gap-4 bg-background p-6 shadow-2xl transition-all duration-350 [transition-timing-function:cubic-bezier(0.32,0.72,0,1)] outline-none transform-gpu",
           sideStyles[side],
           className
         )}

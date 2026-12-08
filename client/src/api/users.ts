@@ -12,6 +12,17 @@ export interface CreateUserPayload {
   gender: UserGender;
 }
 
+export interface UpdateUserPayload {
+  firstName?: string;
+  lastName?: string;
+  patronymic?: string;
+  email?: string;
+  phone?: string;
+  gender?: UserGender;
+  role?: UserRole;
+  password?: string;
+}
+
 export const usersApi = {
   /**
    * Створити нового користувача (для адміна)
@@ -19,6 +30,17 @@ export const usersApi = {
   createUser: (data: CreateUserPayload) => {
     return fetchApi<{ message: string; user: IUser }>('/api/users', {
       method: 'POST',
+      credentials: 'include',
+      body: JSON.stringify(data),
+    });
+  },
+
+  /**
+   * Оновити дані користувача (для адміна)
+   */
+  updateUser: (id: number, data: UpdateUserPayload) => {
+    return fetchApi<{ message: string; user: IUser }>(`/api/users/${id}`, {
+      method: 'PATCH',
       credentials: 'include',
       body: JSON.stringify(data),
     });

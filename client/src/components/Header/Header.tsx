@@ -32,33 +32,32 @@ const Header = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
   const [isAuth, setIsAuth] = useState(false);
-  const [userName, setUserName] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
 
     const checkAuth = async () => {
       try {
-        const data = await authApi.me();
+        const data = await authApi.me(controller.signal);
 
         if (data && data.user) {
           setIsAuth(true);
-          const { firstName, lastName, email } = data.user;
-          const fullName = `${lastName || ''} ${firstName || ''}`.trim();
-          setUserName(fullName || email || 'Guest');
         } else {
           setIsAuth(false);
-          setUserName(null);
         }
-      } catch (error: any) {
-        if (error.name !== 'AbortError') {
-          const msg = error.message || '';
-          if (!msg.includes('Authentication required') && !msg.includes('401') && !msg.includes('403')) {
-            console.error("Error checking auth status:", error);
-          }
-          setIsAuth(false);
-          setUserName(null);
+      } catch (error: unknown) {
+        if (error instanceof Error && error.name === "AbortError") {
+          return;
         }
+        const msg = error instanceof Error ? error.message : "";
+        if (
+          !msg.includes("Authentication required") &&
+          !msg.includes("401") &&
+          !msg.includes("403")
+        ) {
+          console.error("Error checking auth status:", error);
+        }
+        setIsAuth(false);
       }
     };
 
@@ -69,7 +68,7 @@ const Header = () => {
       controller.abort();
       window.removeEventListener("auth-change", checkAuth);
     };
-  }, [pathname]);
+  }, []);
 
   useEffect(() => {
     if (!headerRef.current) return;
@@ -96,7 +95,6 @@ const Header = () => {
     try {
       await authApi.logout();
       setIsAuth(false);
-      setUserName(null);
       window.location.href = "/";
     } catch (error) {
       console.error("Logout Error:", error);
