@@ -28,5 +28,5 @@
 | **`AdminAllUsers/`**, **`AddNewUser/`**, **`EditUserForm/`** | Таблиця користувачів, модалка створення та сторінка редагування користувача в адмін-панелі. |
 | **`ComingSoon/`** | Уніфікована сторінка-заглушка для розділів у розробці (v1.1). |
 | **`ScrollManager/`** | Глобальний менеджер скролу для переходів між маршрутами (миттєвий скрол угору зі збереженням позиції на `popstate`) і `#hash`-якорів із динамічним урахуванням висоти хедера. |
-| **`Preloader/`**, **`Pagination/`**, **`Socials/`**, **`SocialsHelp/`**, **`ToTopBtn/`** | Допоміжні UI-блоки навігації (`Pagination` з `scroll={false}` та header-aware скролом після оновлення сторінки) та оформлення. |
+| **`Preloader/`**, **`Pagination/`**, **`Socials/`**, **`SocialsHelp/`**, **`ToTopBtn/`** | Допоміжні UI-блоки навігації (`Pagination` з `scroll={false}` та header-aware скролом після оновлення сторінки; `ToTopBtn` монтується в `RootLayout` і скролить через `scrollToTop`) та оформлення. |
 | **`theme-provider.tsx`** & **`ui/`** | Провайдер тем (`next-themes`) та базові примітиви (`button`, `dropdown-menu`, `sheet`). |

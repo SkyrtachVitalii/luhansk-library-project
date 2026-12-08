@@ -46,5 +46,5 @@ const session = await getSession();
 
 ## Стилі та службові файли
 - **`globals.scss`** — CSS-змінні світлої (`:root`) та темної (`.dark`) тем, адаптивний фолбек `--header-height` і `scroll-padding-top` / `scroll-margin-top`, сітка `.layout-grid`, `.content-body`.
-- **`layout.tsx`** — Кореневий макет (`Providers`, `ThemeProvider`, `ScrollManager`, `LoginModal`).
+- **`layout.tsx`** — Кореневий макет (`Providers`, `ThemeProvider`, `ScrollManager`, `ToTopBtn`, `LoginModal`).
 - **`loading.tsx`**, **`not-found.tsx`**, **`(website)/error.tsx`** — Стандартизовані стани завантаження, 404 та межа помилок.
