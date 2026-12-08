@@ -3,6 +3,7 @@ import { BadRequestException, Logger, NotFoundException } from '@nestjs/common';
 import { Post, PostContentFormat, PostStatus, Role } from '@prisma/client';
 import { PostsController } from './posts.controller';
 import {
+  ADMIN_POST_STATUS_FILTER,
   FindAllAdminPostsOptions,
   FindAllPostsOptions,
   PostsService,
@@ -236,6 +237,42 @@ describe('PostsController', () => {
         tag: undefined,
         search: undefined,
         status: PostStatus.draft,
+      });
+    });
+
+    it('should forward scheduled status filter to findAllAdmin', async () => {
+      const response = {
+        data: [
+          makePost({
+            status: PostStatus.published,
+            publishedAt: new Date('2099-01-01T10:00:00.000Z'),
+          }),
+        ],
+        currentPage: 1,
+        numberOfPages: 1,
+        totalPosts: 1,
+      };
+      findAllAdminMock.mockResolvedValue(response);
+
+      const result = await controller.getAdminPosts(
+        '1',
+        '20',
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        ADMIN_POST_STATUS_FILTER.scheduled,
+      );
+
+      expect(result).toEqual(response);
+      expect(findAllAdminMock).toHaveBeenCalledWith({
+        page: 1,
+        limit: 20,
+        category: undefined,
+        lang: undefined,
+        tag: undefined,
+        search: undefined,
+        status: ADMIN_POST_STATUS_FILTER.scheduled,
       });
     });
   });

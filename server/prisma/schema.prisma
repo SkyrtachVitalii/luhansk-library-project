@@ -54,6 +54,9 @@ model Post {
   @@index([status, lang, createdAt(sort: Desc)])
   @@index([status, showOnHome, lang, createdAt(sort: Desc)])
   @@index([status, category, lang, createdAt(sort: Desc)])
+  @@index([status, lang, publishedAt(sort: Desc)])
+  @@index([status, showOnHome, lang, publishedAt(sort: Desc)])
+  @@index([status, category, lang, publishedAt(sort: Desc)])
 }
 
 enum Role {

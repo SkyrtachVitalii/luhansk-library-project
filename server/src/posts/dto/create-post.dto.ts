@@ -12,6 +12,7 @@ import {
   IsOptional,
   IsString,
   MaxLength,
+  ValidateIf,
 } from 'class-validator';
 import type { PostCoverConfig, TiptapDoc } from '../types/post-content.types';
 import { ALLOWED_POST_LANGS } from '../types/post-content.types';
@@ -115,9 +116,13 @@ export class CreatePostDto {
   @ApiPropertyOptional({
     type: String,
     format: 'date-time',
+    nullable: true,
+    description:
+      'Дата та час публікації (ISO-8601 UTC). Майбутня дата створює відкладену публікацію.',
     example: '2026-12-08T12:00:00.000Z',
   })
   @IsOptional()
+  @ValidateIf((_, value: unknown) => value !== null)
   @IsDateString()
-  publishedAt?: string;
+  publishedAt?: string | null;
 }

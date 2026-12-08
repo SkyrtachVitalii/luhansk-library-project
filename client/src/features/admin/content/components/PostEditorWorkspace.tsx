@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
+  Calendar,
+  Clock,
   Eye,
   FileEdit,
   LayoutTemplate,
@@ -28,6 +30,13 @@ import {
   EMPTY_TIPTAP_DOC,
   extractPlainTextFromTiptap,
 } from "../utils/tiptap-helpers";
+import {
+  formatAdminDateTime,
+  fromDateTimeLocalInputValue,
+  isIsoInFuture,
+  isPostScheduled,
+  toDateTimeLocalInputValue,
+} from "../utils/post-schedule";
 import PostEditorCanvas from "../editor/components/PostEditorCanvas";
 import CardCoverStudio, { PostMetaState } from "./CardCoverStudio";
 import styles from "./PostEditorWorkspace.module.scss";
@@ -49,6 +58,7 @@ function buildInitialMeta(post?: IPost): PostMetaState {
       lang: DEFAULT_POST_LANG,
       status: "published",
       showOnHome: true,
+      publishedAtLocal: "",
       author: "",
       tags: [],
       coverConfig: {
@@ -74,6 +84,7 @@ function buildInitialMeta(post?: IPost): PostMetaState {
     lang: post.lang,
     status: post.status ?? "published",
     showOnHome: post.showOnHome ?? true,
+    publishedAtLocal: toDateTimeLocalInputValue(post.publishedAt),
     author: post.author ?? "",
     tags: (post.tags ?? []).filter((t) => t !== "archive"),
     coverConfig: initialCover,
@@ -151,10 +162,20 @@ export default function PostEditorWorkspace({
     setIsDirty(true);
   };
 
+  const resolvedPublishedAtIso = meta.publishedAtLocal.trim()
+    ? fromDateTimeLocalInputValue(meta.publishedAtLocal)
+    : null;
+  const isScheduledSelection = isIsoInFuture(resolvedPublishedAtIso);
+
   const handleSave = async (targetStatus?: PostStatus) => {
     const trimmedTitle = meta.title.trim();
     if (!trimmedTitle) {
       setError("Вкажіть заголовок публікації");
+      return;
+    }
+
+    if (meta.publishedAtLocal.trim() && !resolvedPublishedAtIso) {
+      setError("Вкажіть коректну дату та час публікації");
       return;
     }
 
@@ -171,6 +192,7 @@ export default function PostEditorWorkspace({
         lang: meta.lang,
         status: effectiveStatus,
         showOnHome: meta.showOnHome,
+        publishedAt: resolvedPublishedAtIso,
         author: meta.author.trim() || undefined,
         tags: meta.tags,
         coverConfig: meta.coverConfig,
@@ -191,6 +213,7 @@ export default function PostEditorWorkspace({
         ...prev,
         status: result.status ?? effectiveStatus,
         slug: result.slug ?? prev.slug,
+        publishedAtLocal: toDateTimeLocalInputValue(result.publishedAt),
       }));
 
       if (mode === "create") {
@@ -225,7 +248,10 @@ export default function PostEditorWorkspace({
     viewsCount: initialPost?.viewsCount ?? 0,
     tags: meta.tags,
     author: meta.author || "ЛОУНБ",
-    publishedAt: initialPost?.publishedAt ?? new Date().toISOString(),
+    publishedAt:
+      resolvedPublishedAtIso ??
+      initialPost?.publishedAt ??
+      new Date().toISOString(),
     createdAt: initialPost?.createdAt ?? new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     oldId: initialPost?.oldId ?? null,
@@ -248,6 +274,36 @@ export default function PostEditorWorkspace({
         <div className={styles.actionsGroup}>
           <button
             type="button"
+            className={`${styles.schedulePill} ${
+              isScheduledSelection ? styles.schedulePillActive : ""
+            }`}
+            onClick={() => setActiveTab("card")}
+            title="Налаштувати дату та час публікації"
+          >
+            {isScheduledSelection ? (
+              <>
+                <Clock size={14} />
+                <span suppressHydrationWarning>
+                  Заплановано: {formatAdminDateTime(resolvedPublishedAtIso)}
+                </span>
+              </>
+            ) : resolvedPublishedAtIso ? (
+              <>
+                <Calendar size={14} />
+                <span suppressHydrationWarning>
+                  Дата: {formatAdminDateTime(resolvedPublishedAtIso)}
+                </span>
+              </>
+            ) : (
+              <>
+                <Clock size={14} />
+                <span>Запланувати...</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
             className={styles.btn}
             disabled={isSaving}
             onClick={() => void handleSave("draft")}
@@ -261,8 +317,14 @@ export default function PostEditorWorkspace({
             disabled={isSaving}
             onClick={() => void handleSave("published")}
           >
-            <Send size={16} />
-            {mode === "create" ? "Опублікувати" : "Зберегти та опублікувати"}
+            {isScheduledSelection ? <Clock size={16} /> : <Send size={16} />}
+            {isScheduledSelection
+              ? mode === "create"
+                ? "Запланувати публікацію"
+                : "Зберегти розклад"
+              : mode === "create"
+                ? "Опублікувати"
+                : "Зберегти та опублікувати"}
           </button>
         </div>
       </div>
@@ -271,10 +333,25 @@ export default function PostEditorWorkspace({
 
       {savedPost ? (
         <div className={styles.bannerSuccess}>
-          <span>
-            Публікацію успішно збережено ({savedPost.status === "draft" ? "Чернетка" : "Опубліковано"}).
-          </span>
-          {savedPost.status === "published" ? (
+          {isPostScheduled(savedPost) ? (
+            <span suppressHydrationWarning>
+              Публікацію заплановано на {formatAdminDateTime(savedPost.publishedAt)}.
+            </span>
+          ) : savedPost.status === "draft" ? (
+            <span suppressHydrationWarning>
+              Публікацію збережено як чернетку
+              {savedPost.publishedAt
+                ? ` (запланована дата: ${formatAdminDateTime(savedPost.publishedAt)})`
+                : ""}
+              .
+            </span>
+          ) : (
+            <span>
+              Публікацію успішно збережено (
+              {savedPost.status === "archived" ? "Архів" : "Опубліковано"}).
+            </span>
+          )}
+          {savedPost.status === "published" && !isPostScheduled(savedPost) ? (
             <Link
               href={getPostUrl(savedPost)}
               target="_blank"

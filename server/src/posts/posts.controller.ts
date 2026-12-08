@@ -28,8 +28,14 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { Post as PrismaPost, PostStatus, Role } from '@prisma/client';
+import { Post as PrismaPost, Role } from '@prisma/client';
 import { PostsService } from './posts.service';
+import {
+  ADMIN_POST_STATUS_FILTER,
+  ADMIN_POST_STATUS_FILTERS,
+  AdminPostStatusFilter,
+  isAdminPostStatusFilter,
+} from './types/post-content.types';
 import { LinkPreviewResult, LinkPreviewService } from './link-preview.service';
 import { CreatePostDto } from './dto/create-post.dto';
 import { UpdatePostDto } from './dto/update-post.dto';
@@ -52,16 +58,9 @@ const intIdPipe = new ParseIntPipe({
   exceptionFactory: () => new BadRequestException('Invalid ID format'),
 });
 
-const parseAdminStatus = (raw?: string): PostStatus | 'all' | undefined => {
-  if (!raw || raw === 'all') return 'all';
-  if (
-    raw === PostStatus.draft ||
-    raw === PostStatus.published ||
-    raw === PostStatus.archived
-  ) {
-    return raw;
-  }
-  return undefined;
+const parseAdminStatus = (raw?: string): AdminPostStatusFilter | undefined => {
+  if (!raw) return ADMIN_POST_STATUS_FILTER.all;
+  return isAdminPostStatusFilter(raw) ? raw : undefined;
 };
 
 @ApiTags('Posts')
@@ -153,7 +152,7 @@ export class PostsController {
   @ApiQuery({
     name: 'status',
     required: false,
-    enum: ['all', 'draft', 'published', 'archived'],
+    enum: [...ADMIN_POST_STATUS_FILTERS],
   })
   @ApiOkResponse({ type: PaginatedPostsResponseDto })
   @ApiUnauthorizedResponse({ description: 'Authentication required' })

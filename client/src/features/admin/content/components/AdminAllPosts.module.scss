@@ -127,6 +127,12 @@
   border-color: #fde68a;
 }
 
+.badgeScheduled {
+  background-color: var(--btn-info-bg);
+  color: var(--btn-info-text);
+  border-color: var(--btn-info-hover-bg);
+}
+
 .actionsCell {
   display: flex;
   align-items: center;

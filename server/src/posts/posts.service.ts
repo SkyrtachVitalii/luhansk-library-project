@@ -9,6 +9,8 @@ import { CreatePostDto } from './dto/create-post.dto';
 import { UpdatePostDto } from './dto/update-post.dto';
 import type { JwtPayload } from '../auth/auth.types';
 import {
+  ADMIN_POST_STATUS_FILTER,
+  type AdminPostStatusFilter,
   PostCoverConfig,
   STATIC_PAGE_CATEGORIES,
   TiptapDoc,
@@ -35,6 +37,8 @@ export interface FindAllPostsOptions {
   homeOnly?: boolean;
 }
 
+export { ADMIN_POST_STATUS_FILTER, type AdminPostStatusFilter };
+
 export interface FindAllAdminPostsOptions {
   page?: number;
   limit?: number;
@@ -42,7 +46,7 @@ export interface FindAllAdminPostsOptions {
   lang?: string;
   tag?: string;
   search?: string;
-  status?: PostStatus | 'all';
+  status?: AdminPostStatusFilter;
 }
 
 function normalizePagination(page?: number, limit?: number) {
@@ -113,6 +117,28 @@ export class PostsService {
     return `${base.slice(0, 100)}-${Date.now()}`;
   }
 
+  private parsePublishedAt(raw?: string | null): Date | null | undefined {
+    if (raw === undefined) return undefined;
+    if (raw === null) return null;
+
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+
+    const parsed = new Date(trimmed);
+    if (Number.isNaN(parsed.getTime())) {
+      throw new BadRequestException('Невалідна дата публікації');
+    }
+
+    return parsed;
+  }
+
+  private buildPublicVisibilityFilter(now: Date): Prisma.PostWhereInput {
+    return {
+      status: PostStatus.published,
+      publishedAt: { lte: now },
+    };
+  }
+
   private async resolveAuthorName(
     explicitAuthor: string | undefined,
     actor?: JwtPayload,
@@ -178,11 +204,10 @@ export class PostsService {
     const showOnHome =
       createPostDto.showOnHome ??
       !STATIC_PAGE_CATEGORIES.has(createPostDto.category);
-    const publishedAt = createPostDto.publishedAt
-      ? new Date(createPostDto.publishedAt)
-      : status === PostStatus.published
-        ? new Date()
-        : null;
+    const parsedPublishedAt = this.parsePublishedAt(createPostDto.publishedAt);
+    const publishedAt =
+      parsedPublishedAt ??
+      (status === PostStatus.published ? new Date() : null);
 
     return this.prisma.post.create({
       data: {
@@ -215,13 +240,28 @@ export class PostsService {
     lang?: string;
     tag?: string;
     search?: string;
-    status?: PostStatus;
+    publicOnly?: boolean;
+    adminStatus?: AdminPostStatusFilter;
     homeOnly?: boolean;
+    now?: Date;
   }): Prisma.PostWhereInput {
     const filter: Prisma.PostWhereInput = {};
+    const effectiveNow = options.now ?? new Date();
 
-    if (options.status) {
-      filter.status = options.status;
+    if (options.publicOnly) {
+      filter.status = PostStatus.published;
+      filter.publishedAt = { lte: effectiveNow };
+    } else if (options.adminStatus === ADMIN_POST_STATUS_FILTER.scheduled) {
+      filter.status = PostStatus.published;
+      filter.publishedAt = { gt: effectiveNow };
+    } else if (options.adminStatus === ADMIN_POST_STATUS_FILTER.published) {
+      filter.status = PostStatus.published;
+      filter.publishedAt = { lte: effectiveNow };
+    } else if (
+      options.adminStatus &&
+      options.adminStatus !== ADMIN_POST_STATUS_FILTER.all
+    ) {
+      filter.status = options.adminStatus;
     }
 
     if (options.category) {
@@ -258,21 +298,23 @@ export class PostsService {
       options.page,
       options.limit,
     );
+    const now = new Date();
 
     const filter = this.buildWhereFilter({
       category: options.category,
       lang: options.lang,
       tag: options.tag,
       search: options.search,
-      status: PostStatus.published,
+      publicOnly: true,
       homeOnly: options.homeOnly,
+      now,
     });
 
     const [total, data] = await Promise.all([
       this.prisma.post.count({ where: filter }),
       this.prisma.post.findMany({
         where: filter,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
         take: itemsPerPage,
         skip,
       }),
@@ -291,14 +333,15 @@ export class PostsService {
       options.page,
       options.limit,
     );
+    const now = new Date();
 
     const filter = this.buildWhereFilter({
       category: options.category,
       lang: options.lang,
       tag: options.tag,
       search: options.search,
-      status:
-        options.status && options.status !== 'all' ? options.status : undefined,
+      adminStatus: options.status,
+      now,
     });
 
     const [total, data] = await Promise.all([
@@ -333,6 +376,8 @@ export class PostsService {
       throw new NotFoundException('Пост не знайдено');
     }
 
+    const visibility = this.buildPublicVisibilityFilter(new Date());
+
     if (/^\d+$/.test(trimmed)) {
       const numericId = Number(trimmed);
       if (!Number.isSafeInteger(numericId) || numericId <= 0) {
@@ -340,14 +385,14 @@ export class PostsService {
       }
 
       const byOldId = await this.prisma.post.findFirst({
-        where: { oldId: numericId, status: PostStatus.published },
+        where: { oldId: numericId, ...visibility },
       });
       if (byOldId) {
         return byOldId;
       }
 
       const byId = await this.prisma.post.findFirst({
-        where: { id: numericId, status: PostStatus.published },
+        where: { id: numericId, ...visibility },
       });
       if (byId) {
         return byId;
@@ -357,7 +402,7 @@ export class PostsService {
     }
 
     const bySlug = await this.prisma.post.findFirst({
-      where: { slug: trimmed, status: PostStatus.published },
+      where: { slug: trimmed, ...visibility },
     });
     if (!bySlug) {
       throw new NotFoundException('Пост не знайдено');
@@ -367,8 +412,14 @@ export class PostsService {
   }
 
   async findOneOld(oldId: number): Promise<Post> {
+    const now = new Date();
     const post = await this.prisma.post.findUnique({ where: { oldId } });
-    if (!post || post.status !== PostStatus.published) {
+    if (
+      !post ||
+      post.status !== PostStatus.published ||
+      !post.publishedAt ||
+      post.publishedAt.getTime() > now.getTime()
+    ) {
       throw new NotFoundException('Пост не знайдено');
     }
     return post;
@@ -495,21 +546,22 @@ export class PostsService {
       }
     }
 
+    const nextStatus = updatePostDto.status ?? existing.status;
+    const parsedPublishedAt = this.parsePublishedAt(updatePostDto.publishedAt);
+
     if (updatePostDto.status !== undefined) {
       data.status = updatePostDto.status;
-      if (
-        updatePostDto.status === PostStatus.published &&
-        !existing.publishedAt &&
-        updatePostDto.publishedAt === undefined
-      ) {
-        data.publishedAt = new Date();
-      }
     }
 
-    if (updatePostDto.publishedAt !== undefined) {
-      data.publishedAt = updatePostDto.publishedAt
-        ? new Date(updatePostDto.publishedAt)
-        : null;
+    if (parsedPublishedAt !== undefined) {
+      data.publishedAt =
+        parsedPublishedAt === null
+          ? nextStatus === PostStatus.published
+            ? new Date()
+            : null
+          : parsedPublishedAt;
+    } else if (nextStatus === PostStatus.published && !existing.publishedAt) {
+      data.publishedAt = new Date();
     }
 
     return this.prisma.post.update({

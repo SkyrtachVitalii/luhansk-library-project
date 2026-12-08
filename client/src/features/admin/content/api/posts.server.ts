@@ -1,13 +1,13 @@
 import { cookies } from 'next/headers';
 import { BACKEND_URL, FETCH_TIMEOUT_MS } from '@/api/config';
-import { IPost, PostStatus, PostsResponse } from '@/types';
+import { AdminPostStatusFilter, IPost, PostsResponse } from '@/types';
 
 export interface AdminPostsQuery {
   page?: number;
   limit?: number;
   category?: string;
   lang?: string;
-  status?: PostStatus | 'all';
+  status?: AdminPostStatusFilter;
   search?: string;
   tag?: string;
 }
