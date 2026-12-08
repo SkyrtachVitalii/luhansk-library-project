@@ -19,8 +19,11 @@
 | **`Header/`** | Шапка сайту (`data-site-header="true"` із живим відстеженням `--header-height` через `ResizeObserver`), навігація (включно з роль-залежним пунктом «Адмінпанель» перед «Вийти» для `admin` і `manager` та префіксною підсвіткою `/admin/*`), прокручувана мобільна шторка `Sheet`, перемикач теми (`next-themes`) і панель доступності (`useAccessibility`); перевірка сесії 1 раз на mount + по події `auth-change`. |
 | **`Footer/`** & **`FooterColumnMenus/`** | Підвал сайту з трьома колонками меню та контактами. |
 | **`Sidebar/`** & **`AsideMenu/`** | Сайдбар віджетів та бічне меню розділів із відстеженням активного маршруту й хешу (`useSyncExternalStore`) та підтримкою `prefetch={item.prefetch}`. |
-| **`ContentPage/`** | Спільний серверний каркас для статичних сторінок з одного архівного поста. |
-| **`PostsListPage/`** & **`PostList/`** | Спільний каркас пагінованих списків новин/матеріалів (`#posts-list-top`, `?page=`, оптимізований `loading="eager"` для LCP-зображення). |
+| **`ContentPage/`** | Спільний серверний каркас для статичних сторінок (підтримує як `PostContentRenderer`, так і `SafeHTML`). |
+| **`PostsListPage/`** & **`PostList/`** | Спільний каркас пагінованих списків новин/матеріалів із підтримкою банера, слайдера `PostSlider`, клікабельних тегів та архівного формату. |
+| **`PostSlider/`** | Універсальний слайдер на базі **Swiper** для карток стрічки, шапки поста та інлайн-слайдерів у тілі статті. |
+| **`PostContentRenderer/`** | Чистий React-рендерер структурованого Tiptap JSON (`AnimatedBlock` на GSAP, таблиці, YouTube `nocookie`, Link Preview, Callout, Accordion, CTA, DocumentCard, `PostSlider`) без залежності від `@tiptap/*`. |
+| **`SinglePost/`** | Уніфікований рендер сторінки поста (маршрутизує `tiptap_json` на `PostContentRenderer` + `PostSlider`, а `legacy_html` на `SingleOldPost`). |
 | **`SingleOldPost/`** & **`OldCarousel/`** | Санітизований рендер архівної статті з перетворенням старих слайдерів (`carousel\|...` та `.carousel`) в інтерактивну карусель. |
 | **`SafeHTML/`** | Санітизований рендер HTML з підтримкою Bootstrap-акордеонів. |
 | **`Auth/`** (`LoginModal`) | Модальне вікно входу (відкривається по `#login`). |

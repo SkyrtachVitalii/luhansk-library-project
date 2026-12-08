@@ -1,13 +1,11 @@
-import ComingSoon from "@/components/ComingSoon/ComingSoon";
+import { redirect } from "next/navigation";
+import { getSession } from "@/api/auth.server";
+import PostEditorWorkspace from "@/features/admin/content/components/PostEditorWorkspace";
 
-export default function AdminAddPostPlaceholderPage() {
-  return (
-    <ComingSoon
-      badge="У розробці (v1.1)"
-      title="Створення публікації"
-      description="Блоковий редактор для створення нових новин і сторінок заплановано на наступну ітерацію розробки (v1.1)."
-      backHref="/admin"
-      backLabel="На головну адмін-панелі"
-    />
-  );
+export default async function AdminAddPostPage() {
+  const session = await getSession();
+  if (!session) redirect("/");
+  if (session.role === "user") redirect("/e-catalog");
+
+  return <PostEditorWorkspace mode="create" />;
 }

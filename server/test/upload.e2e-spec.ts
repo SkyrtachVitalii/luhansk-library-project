@@ -19,6 +19,10 @@ jest.mock('cloudinary', () => ({
     config: jest.fn(),
     uploader: {
       upload_stream: jest.fn(),
+      destroy: jest.fn(),
+    },
+    api: {
+      resources: jest.fn(),
     },
   },
 }));

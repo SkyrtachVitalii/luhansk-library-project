@@ -39,9 +39,11 @@ describe('setupApp', () => {
       credentials: true,
     });
     expect(useGlobalPipes).toHaveBeenCalledWith(expect.any(ValidationPipe));
-    expect(use).toHaveBeenCalledTimes(2);
+    expect(use).toHaveBeenCalledTimes(4);
     expect(use).toHaveBeenNthCalledWith(1, expect.any(Function));
     expect(use).toHaveBeenNthCalledWith(2, expect.any(Function));
+    expect(use).toHaveBeenNthCalledWith(3, expect.any(Function));
+    expect(use).toHaveBeenNthCalledWith(4, expect.any(Function));
 
     const helmetMiddleware = (use.mock.calls as Array<[unknown]>)[0][0] as (
       req: Request,

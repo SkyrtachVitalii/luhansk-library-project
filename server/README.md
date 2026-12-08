@@ -8,13 +8,14 @@
 
 - **`main.ts`** — локальна точка входу (`PORT ?? 5000`) з `enableShutdownHooks()` для коректного закриття пулу БД та підключенням Swagger (`setupSwagger(app)`).
 - **`api/index.ts`** — serverless-адаптер для Vercel (`ExpressAdapter` + кешування `serverPromise` зі скиданням при збої холодного старту) із підключенням Swagger (`setupSwagger(app)`).
-- **`setup-app.ts`** — спільна конфігурація Express/Nest: префікс `/api`, `helmet()` (з послабленням CSP/COEP лише на `/api/docs*` для Swagger UI), CORS (`CORS_ORIGINS`), глобальний `ValidationPipe({ whitelist: true, transform: true })`, `cookie-parser`.
+- **`setup-app.ts`** — спільна конфігурація Express/Nest: префікс `/api`, `helmet()` (з послабленням CSP/COEP лише на `/api/docs*` для Swagger UI), CORS (`CORS_ORIGINS`), глобальний `ValidationPipe({ whitelist: true, transform: true })`, `json({ limit: '2mb' })`, `urlencoded({ extended: true, limit: '2mb' })`, `cookie-parser`.
 - **`swagger.ts`** — OpenAPI 3.0 документація (`@nestjs/swagger`) на маршруті `/api/docs` (JSON: `/api/docs-json`, YAML: `/api/docs-yaml`) зі схемами безпеки Bearer JWT і `httpOnly` cookie `token`, а також завантаженням UI-асетів з CDN у середовищі Vercel (`VERCEL`). Вимкнути можна через `SWAGGER_ENABLED=false`.
 - **`prisma/`** — `PrismaService` з `@prisma/adapter-pg` та `pg.Pool` (`max: 1`, `allowExitOnIdle: true` на Vercel; ліниве підключення на serverless без `$connect()` під час `onModuleInit`; гарантоване закриття пулу в `try/finally` під час `onModuleDestroy`).
 - **`auth/`** — реєстрація (`RegisterDto` без поля `role`), вхід (`httpOnly` `token` cookie + JSON `token`, дефолтний TTL **48 год** через `JWT_EXPIRES_IN`), вихід, `GET /api/auth/me`, захист від brute-force (`ThrottlerGuard` на `/login` та `/register`), спільні типи `JwtPayload`/`AuthenticatedRequest` (`auth.types.ts`), декоратори `@Roles(...)` і `@CurrentUser()`, гварди `AuthGuard`, `RolesGuard`, `ActiveAdminGuard` (жива перевірка актуальної ролі адміна в БД), fail-fast `getJwtSecret()` (`jwt-secret.ts`).
 - **`users/`** — захищений адмін-CRUD (`GET`, `GET /:id`, `POST`, `PATCH /:id`, `DELETE /:id`) із нормалізацією email (lowercase), перехопленням Prisma `P2002`, забороною самовидалення, самозниження ролі та видалення/пониження останнього адміністратора; суворий тип `SafeUser` (`omit: { passwordHash: true }`).
-- **`posts/`** — публічне читання (`GET /api/posts` з обмеженнями пагінації `1 <= limit <= 100`, `page >= 1`, `GET /api/posts/old/:id` через `ParseIntPipe` із чесним `404`) та захищене створення (`POST /api/posts` для `admin` і `manager`). Індекс `Post(lang, createdAt DESC)` оптимізує головну стрічку.
-- **`upload/`** — завантаження файлів у Cloudinary (`POST /api/upload` для `admin` і `manager`) із фільтром MIME (`image/jpeg`, `image/png`, `image/webp`, `image/gif`, `application/pdf`), `resource_type: 'raw'` для PDF і `'auto'` для зображень, перевіркою `CLOUDINARY_*` у проді та лімітом розміру `UPLOAD_MAX_SIZE_MB` (за замовчуванням **4 MB** під ліміт 4.5 MB Vercel).
+- **`posts/`** — публічне читання (`GET /api/posts` лише для `status: 'published'` із фільтрами `category`, `lang`, `tag`, `search`, `homeOnly`; `GET /api/posts/by-slug/:slugOrId`; `GET /api/posts/old/:id`) та захищений адмін-CRUD для `admin` і `manager` (`GET /api/posts/admin`, `GET /api/posts/admin/:id`, `POST /api/posts`, `PATCH /api/posts/:id`, `DELETE /api/posts/:id`, `POST /api/posts/link-preview` з SSRF-захистом). Підтримує гібридне збереження (`legacy_html` та `tiptap_json` із серверою валідацією вузлів, URL і `coverConfig`). Індекси `Post` оптимізують вибірки за статусом, `showOnHome`, категорією та мовою.
+- **`upload/`** — завантаження файлів у Cloudinary (`POST /api/upload` для `admin` і `manager`) із фільтром MIME (`JPEG`, `PNG`, `WebP`, `GIF`, `PDF`, `DOC/DOCX`, `XLS/XLSX`, `PPT/PPTX`, `TXT`, `CSV`, `ZIP`), `resource_type: 'raw'` для не-зображень і `'auto'` для зображень, автоматичним збереженням запису в `MediaAsset`, перевіркою `CLOUDINARY_*` у проді та лімітом розміру `UPLOAD_MAX_SIZE_MB` (за замовчуванням **4 MB** під ліміт 4.5 MB Vercel).
+- **`media/`** — керування медіатекою (`GET /api/media`, `POST /api/media/upload`, `GET /api/media/:id/usage`, `DELETE /api/media/:id` із 409-захистом від видалення файлів, задіяних у постах, і `POST /api/media/sync` для синхронізації Cloudinary для `admin`).
 - **`app.controller.ts`** — `GET /api` та легкий `GET /api/health` (без запиту в БД).
 
 ---
@@ -30,10 +31,21 @@
 | `POST /api/auth/login` | Публічний + `ThrottlerGuard` | Авторизація, видача JWT (48 год за замовчуванням) та `httpOnly` cookie |
 | `POST /api/auth/logout` | Публічний | Очищення `token` cookie |
 | `GET /api/auth/me` | `AuthGuard` | Поточний `SafeUser` за JWT |
-| `GET /api/posts` | Публічний | Пагінований список постів (`page >= 1`, `limit <= 100`, `category`, `lang`) |
-| `GET /api/posts/old/:id` | Публічний | Отримання поста за архівним `oldId` (`404`, якщо відсутній) |
-| `POST /api/posts` | `AuthGuard` + `RolesGuard` (`admin`, `manager`) | Створення поста з DTO-валідацією |
-| `POST /api/upload` | `AuthGuard` + `RolesGuard` (`admin`, `manager`) | Завантаження зображення/PDF (<= `UPLOAD_MAX_SIZE_MB` MB) у Cloudinary |
+| `GET /api/posts` | Публічний | Пагінований список опублікованих постів (`page >= 1`, `limit <= 100`, `category`, `lang`, `tag`, `search`, `homeOnly`) |
+| `GET /api/posts/by-slug/:slugOrId` | Публічний | Отримання опублікованого поста за `slug`, архівним `oldId` або `id` |
+| `GET /api/posts/old/:id` | Публічний | Отримання опублікованого поста за архівним `oldId` (`404`, якщо відсутній) |
+| `GET /api/posts/admin` | `AuthGuard` + `RolesGuard` (`admin`, `manager`) | Пагінований список усіх постів (включно з чернетками й архівом) з фільтрами |
+| `GET /api/posts/admin/:id` | `AuthGuard` + `RolesGuard` (`admin`, `manager`) | Отримання будь-якого поста за `id` для редагування |
+| `POST /api/posts` | `AuthGuard` + `RolesGuard` (`admin`, `manager`) | Створення поста (`tiptap_json` / `legacy_html`, `coverConfig`, `slug`, `status`) |
+| `PATCH /api/posts/:id` | `AuthGuard` + `RolesGuard` (`admin`, `manager`) | Оновлення поста за `id` |
+| `DELETE /api/posts/:id` | `AuthGuard` + `RolesGuard` (`admin`, `manager`) | Видалення поста за `id` |
+| `POST /api/posts/link-preview` | `AuthGuard` + `RolesGuard` (`admin`, `manager`) + `@Throttle` | SSRF-захищене отримання OpenGraph-метаданих посилання |
+| `POST /api/upload` | `AuthGuard` + `RolesGuard` (`admin`, `manager`) | Завантаження зображення, PDF або документа (<= `UPLOAD_MAX_SIZE_MB` MB) у Cloudinary + запис `MediaAsset` |
+| `GET /api/media` | `AuthGuard` + `RolesGuard` (`admin`, `manager`) | Пагінований список медіафайлів (`type`, `folder`, `search`) та список папок |
+| `POST /api/media/upload` | `AuthGuard` + `RolesGuard` (`admin`, `manager`) | Завантаження файлу з вибором папки `folder` і `alt` у `MediaAsset` |
+| `POST /api/media/sync` | `AuthGuard` + `RolesGuard(admin)` + `@Throttle` | Імпорт / оновлення існуючих файлів Cloudinary у `MediaAsset` |
+| `GET /api/media/:id/usage` | `AuthGuard` + `RolesGuard` (`admin`, `manager`) | Перевірка постів, які посилаються на медіафайл |
+| `DELETE /api/media/:id` | `AuthGuard` + `RolesGuard` (`admin`, `manager`) | Видалення файлу з Cloudinary та БД (`409`, якщо використовується без `?force=true`) |
 | `GET /api/users` | `AuthGuard` + `RolesGuard(admin)` + `ActiveAdminGuard` | Список усіх користувачів (`SafeUser[]`) |
 | `GET /api/users/:id` | `AuthGuard` + `RolesGuard(admin)` + `ActiveAdminGuard` | Користувач за ID |
 | `POST /api/users` | `AuthGuard` + `RolesGuard(admin)` + `ActiveAdminGuard` | Створення користувача з вибором ролі |

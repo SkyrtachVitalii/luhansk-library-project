@@ -123,6 +123,17 @@ describe('UploadController', () => {
         cbPdf,
       );
       expect(cbPdf).toHaveBeenCalledWith(null, true);
+
+      const cbDocx = jest.fn();
+      uploadFileFilter(
+        {} as Request,
+        {
+          mimetype:
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        } as Express.Multer.File,
+        cbDocx,
+      );
+      expect(cbDocx).toHaveBeenCalledWith(null, true);
     });
 
     it('rejects disallowed MIME types with BadRequestException', () => {

@@ -1,30 +1,123 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsArray, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { PostContentFormat, PostStatus } from '@prisma/client';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsDateString,
+  IsEnum,
+  IsIn,
+  IsNotEmpty,
+  IsObject,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
+import type { PostCoverConfig, TiptapDoc } from '../types/post-content.types';
+import { ALLOWED_POST_LANGS } from '../types/post-content.types';
 
 export class CreatePostDto {
   @ApiProperty({ example: 'Анонс книжкової виставки' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(300)
   title!: string;
 
-  @ApiProperty({ example: '<p>Запрошуємо на виставку сучасних видань...</p>' })
+  @ApiPropertyOptional({ example: 'anons-knyzhkovoyi-vystavky' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  content!: string;
+  @MaxLength(140)
+  slug?: string;
 
-  @ApiProperty({ example: 'News' })
+  @ApiPropertyOptional({
+    example: 'Короткий опис для картки поста на головній та в новинах.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  shortDescription?: string;
+
+  @ApiPropertyOptional({
+    example: '<p>Запрошуємо на виставку сучасних видань...</p>',
+  })
+  @IsOptional()
+  @IsString()
+  content?: string;
+
+  @ApiPropertyOptional({
+    enum: PostContentFormat,
+    example: PostContentFormat.tiptap_json,
+  })
+  @IsOptional()
+  @IsEnum(PostContentFormat)
+  contentFormat?: PostContentFormat;
+
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: true,
+    description: 'Структурований документ редактора Tiptap (type: "doc")',
+  })
+  @IsOptional()
+  @IsObject()
+  contentJson?: TiptapDoc;
+
+  @ApiPropertyOptional({
+    example: 'https://res.cloudinary.com/demo/image/upload/sample.jpg',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2048)
+  imageUrl?: string;
+
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: true,
+    description: 'Конфігурація банера або слайдера обкладинки поста',
+  })
+  @IsOptional()
+  @IsObject()
+  coverConfig?: PostCoverConfig;
+
+  @ApiProperty({ example: 'news' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(64)
   category!: string;
 
-  @ApiProperty({ example: 'Пресслужба ЛОУНБ' })
+  @ApiPropertyOptional({ enum: ALLOWED_POST_LANGS, example: 'uk' })
+  @IsOptional()
+  @IsIn(ALLOWED_POST_LANGS)
+  lang?: 'uk' | 'en';
+
+  @ApiPropertyOptional({ example: 'Пресслужба ЛОУНБ' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  author!: string;
+  @MaxLength(150)
+  author?: string;
 
   @ApiPropertyOptional({ type: [String], example: ['новини', 'виставка'] })
   @IsOptional()
   @IsArray()
   @IsString({ each: true })
+  @ArrayMaxSize(20)
   tags?: string[];
+
+  @ApiPropertyOptional({ enum: PostStatus, example: PostStatus.published })
+  @IsOptional()
+  @IsEnum(PostStatus)
+  status?: PostStatus;
+
+  @ApiPropertyOptional({ example: true })
+  @IsOptional()
+  @IsBoolean()
+  showOnHome?: boolean;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date-time',
+    example: '2026-12-08T12:00:00.000Z',
+  })
+  @IsOptional()
+  @IsDateString()
+  publishedAt?: string;
 }

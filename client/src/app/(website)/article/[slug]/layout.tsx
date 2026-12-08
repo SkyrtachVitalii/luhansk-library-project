@@ -1,59 +1,64 @@
-// src/app/news/[slug]/layout.tsx
-
 import { Metadata } from "next";
-import { postsServerApi } from "@/api/posts.server"; // Імпортуємо фетчер з api.ts
+import { postsServerApi } from "@/api/posts.server";
 
 type Props = {
   children: React.ReactNode;
   params: Promise<{ slug: string }>;
 };
 
-// === ГЕНЕРАЦІЯ SEO ===
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const post = await postsServerApi.getPost(slug);
+  const decodedSlug = decodeURIComponent(slug);
+  const post = await postsServerApi.getPost(decodedSlug);
   const siteUrl = process.env.PUBLIC_SITE_URL || "http://localhost:3000";
-  
 
   if (!post) {
     return { title: "Запис не знайдено" };
   }
 
-  const cleanDescription = post.content
-    ? post.content.replace(/<[^>]*>?/gm, "").slice(0, 150) + "..."
-    : "Архівний запис бібліотеки";
+  const rawDescription =
+    post.shortDescription?.trim() || post.content || "";
+  const cleanDescription = rawDescription
+    ? `${rawDescription.replace(/<[^>]*>?/gm, "").slice(0, 150)}...`
+    : "Публікація Луганської обласної універсальної наукової бібліотеки";
 
-  // Файли з `public/` віддаються з кореня, без префікса `/public`.
-  const postImage = post.imageUrl || '/logo.png';
+  const cover = post.coverConfig;
+  const coverImage =
+    cover?.mode === "slider"
+      ? cover.slides?.[0]?.url
+      : cover?.mode === "image"
+        ? cover.imageUrl
+        : undefined;
+  const postImage = coverImage || post.imageUrl || "/logo.png";
 
   return {
     title: post.title,
     description: cleanDescription,
     metadataBase: new URL(siteUrl),
-    keywords: ['бібліотека', 'новини', 'архів', ...post.tags || []],
+    keywords: ["бібліотека", "новини", "архів", ...(post.tags || [])],
     openGraph: {
       title: post.title,
       description: cleanDescription,
-      url: `/article/${slug}`, // Посилання на цю конкретну сторінку
-      siteName: 'Луганська обласна універсальна наукова бібліотека',
+      url: `/article/${decodedSlug}`,
+      siteName: "Луганська обласна універсальна наукова бібліотека",
       images: [
         {
-          url: postImage, 
-          width:200,
-          height: 200,
+          url: postImage,
+          width: 1200,
+          height: 630,
           alt: post.title,
         },
       ],
-      locale: 'uk_UA',
-      type: 'article', // Тип контенту: стаття
-      publishedTime: post.createdAt, // Якщо є дата публікації
+      locale: "uk_UA",
+      type: "article",
+      publishedTime: post.publishedAt || post.createdAt,
     },
     alternates: {
-      canonical: `/article/${slug}`,
+      canonical: `/article/${decodedSlug}`,
     },
     robots: {
-      index: true, // Дозволити індексувати
-      follow: true, // Дозволити переходити по посиланнях
+      index: true,
+      follow: true,
       googleBot: {
         index: true,
         follow: true,
@@ -62,8 +67,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-// === ОБГОРТКА (LAYOUT) ===
 export default function NewsLayout({ children }: Props) {
-  // Тут ми просто створюємо контейнер для сторінки
   return <div className="layout-content content-body">{children}</div>;
 }
