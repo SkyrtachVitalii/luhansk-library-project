@@ -97,6 +97,27 @@ describe('proxy middleware', () => {
     expect(res.status).toBe(200);
   });
 
+  it('redirects manager away from /admin/edit-user/:id to /admin/all-posts', async () => {
+    jwtVerifyMock.mockResolvedValue({
+      payload: { userId: 2, role: 'manager' },
+    });
+
+    const res = await proxy(
+      buildRequest('/admin/edit-user/5', 'manager-token'),
+    );
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toBe(
+      'http://localhost:3000/admin/all-posts',
+    );
+  });
+
+  it('allows admin to access /admin/edit-user/:id', async () => {
+    jwtVerifyMock.mockResolvedValue({ payload: { userId: 1, role: 'admin' } });
+
+    const res = await proxy(buildRequest('/admin/edit-user/5', 'admin-token'));
+    expect(res.status).toBe(200);
+  });
+
   it('deletes cookie and redirects to / when verification throws', async () => {
     jwtVerifyMock.mockRejectedValue(new Error('invalid signature'));
 

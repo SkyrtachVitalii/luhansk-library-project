@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { UpdateUserPayload, usersApi } from "@/api/users";
+import { UpdateUserPayload, usersApi } from "../../api/users";
 import { IUser, UserGender, UserRole } from "@/types";
 import styles from "./EditUserForm.module.scss";
 

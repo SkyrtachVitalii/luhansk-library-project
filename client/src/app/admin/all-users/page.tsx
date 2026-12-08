@@ -1,8 +1,8 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSession } from "@/api/auth.server";
-import { usersServerApi } from "@/api/users.server";
-import AdminAllUsers from "@/components/AdminAllUsers/AdminAllUsers";
+import { usersServerApi } from "@/features/admin/users/api/users.server";
+import AdminAllUsers from "@/features/admin/users/components/AdminAllUsers/AdminAllUsers";
 import { tableUserData } from "@/types";
 
 export default async function AllUsersPage() {

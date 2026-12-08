@@ -1,4 +1,4 @@
-import { fetchApi } from './config';
+import { fetchApi } from '@/api/config';
 import { IUser } from '@/types';
 
 export const usersServerApi = {

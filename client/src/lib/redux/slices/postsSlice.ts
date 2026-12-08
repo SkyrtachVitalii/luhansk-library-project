@@ -16,5 +16,6 @@ const postsSlice = createSlice({
   },
 });
 
-// Експортуємо сам редюсер, щоб підключити його в store
+// Експортуємо сам редюсер та slice (для combineSlices)
+export { postsSlice };
 export default postsSlice.reducer;

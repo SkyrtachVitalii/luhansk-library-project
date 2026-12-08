@@ -10,6 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "check:bundle-isolation": "node scripts/check-bundle-isolation.mjs",
     "test": "jest",
     "test:watch": "jest --watch"
   },

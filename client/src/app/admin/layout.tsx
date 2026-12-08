@@ -1,6 +1,6 @@
 import { getSession } from "@/api/auth.server";
 import { redirect } from "next/navigation";
-import { adminMenuItems, managerMenuItems } from "@/config/menus";
+import { adminMenuItems, managerMenuItems } from "@/features/admin/config/admin-menus";
 import Header from "@/components/Header/Header"; // 👇 Імпортуємо Хедер
 import Footer from "@/components/Footer/Footer"; // 👇 Імпортуємо Футер
 import AsideMenu from "@/components/AsideMenu/AsideMenu";

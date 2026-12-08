@@ -1,8 +1,8 @@
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/api/auth.server";
-import { usersServerApi } from "@/api/users.server";
-import EditUserForm from "@/components/EditUserForm/EditUserForm";
+import { usersServerApi } from "@/features/admin/users/api/users.server";
+import EditUserForm from "@/features/admin/users/components/EditUserForm/EditUserForm";
 
 interface EditUserPageProps {
   params: Promise<{ id: string }>;

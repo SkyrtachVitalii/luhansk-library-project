@@ -53,8 +53,12 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(new URL('/e-catalog', request.url));
     }
 
-    // Менеджери (бібліотекарі) не мають доступу до керування користувачами (/admin/all-users)
-    if (userRole === 'manager' && pathname.startsWith('/admin/all-users')) {
+    // Менеджери (бібліотекарі) не мають доступу до керування користувачами
+    const adminOnlyPrefixes = ['/admin/all-users', '/admin/edit-user'];
+    if (
+      userRole === 'manager' &&
+      adminOnlyPrefixes.some((prefix) => pathname.startsWith(prefix))
+    ) {
       return NextResponse.redirect(new URL('/admin/all-posts', request.url));
     }
 

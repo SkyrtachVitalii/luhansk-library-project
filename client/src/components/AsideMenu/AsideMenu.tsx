@@ -83,6 +83,7 @@ const AsideMenu: React.FC<AsideMenuProps> = ({ items }) => {
             <Link
               key={item.id}
               href={item.href}
+              prefetch={item.prefetch}
               className={`${styles.menuItem} ${activeClass}`}
             >
               {item.name}

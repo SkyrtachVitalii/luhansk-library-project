@@ -33,12 +33,12 @@ describe('AdminAllUsers', () => {
     jest.clearAllMocks();
   });
 
-  it('opens AddNewUser modal when clicking Додати користувача', () => {
+  it('opens AddNewUser modal when clicking Додати користувача', async () => {
     render(<AdminAllUsers users={sampleUsers} isSuperAdmin={true} />);
 
     fireEvent.click(screen.getByRole('button', { name: /Додати користувача/i }));
 
-    expect(screen.getByText('Новий користувач')).toBeInTheDocument();
+    expect(await screen.findByText('Новий користувач')).toBeInTheDocument();
   });
 
   it('renders edit link pointing to /admin/edit-user/:id', () => {

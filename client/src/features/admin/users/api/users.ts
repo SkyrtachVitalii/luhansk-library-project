@@ -1,4 +1,4 @@
-import { fetchApi } from './config';
+import { fetchApi } from '@/api/config';
 import { IUser, UserGender, UserRole } from '@/types';
 
 /** Поля, які приймає POST /api/users. Пароль хешує сервер. */
