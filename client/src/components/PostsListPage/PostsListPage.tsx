@@ -51,7 +51,7 @@ export default async function PostsListPage({
   });
 
   return (
-    <div className={`container ${styles.pageContainer}`}>
+    <div id="posts-list-top" className={`container ${styles.pageContainer}`}>
       <div className={styles.layoutGrid}>
         <div className={styles.contentColumn}>
           {posts.length > 0 ? (
@@ -61,6 +61,7 @@ export default async function PostsListPage({
                 currentPage={currentPage}
                 totalPages={numberOfPages}
                 baseUrl={baseUrl}
+                scrollTarget="#posts-list-top"
               />
             </>
           ) : (

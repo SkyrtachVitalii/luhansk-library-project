@@ -5,6 +5,8 @@ import "@/app/globals.scss"; // Твої глобальні стилі
 import Providers from "@/lib/redux/StoreProvider"; // Твій Redux Provider
 import { ThemeProvider } from "@/components/theme-provider";
 import LoginModal from "@/components/Auth/LoginModal";
+import ScrollManager from "@/components/ScrollManager/ScrollManager";
+import ToTopBtn from "@/components/ToTopBtn/ToTopBtn";
 import { cn } from "@/lib/utils";
 
 const inter = Inter({ subsets: ["latin", "cyrillic"], variable: "--font-inter" });
@@ -42,6 +44,8 @@ export default function RootLayout({
             disableTransitionOnChange
           >
             {children}
+            <ScrollManager />
+            <ToTopBtn />
             <LoginModal />
           </ThemeProvider>
         </Providers>

@@ -77,9 +77,9 @@ npm run start      # запуск зібраного додатка
 - **`proxy.ts`** — захист маршрутів `/admin/:path*` через `jose` (fail-closed у production за відсутності `JWT_SECRET`).
 - **`api/`** — клієнтські (`auth.ts`, `users.ts`, `config.ts`) та серверні (`auth.server.ts`, `posts.server.ts`, `users.server.ts`) API-клієнти.
 - **`app/`** — маршрути App Router: `(website)`, `admin`, `register`, та first-party Route Handlers `api/auth/{login,logout,me}`.
-- **`components/`** — модульні UI-компоненти (Header, Footer, PostList, SingleOldPost, SafeHTML, RegisterForm, EditUserForm, AdminAllUsers, AddNewUser, ComingSoon, UI Primitives).
+- **`components/`** — модульні UI-компоненти (Header, Footer, PostList, Pagination, ScrollManager, SingleOldPost, SafeHTML, RegisterForm, EditUserForm, AdminAllUsers, AddNewUser, ComingSoon, UI Primitives).
 - **`config/`** — меню сайту (`menus.ts`) та константи (`constants.ts`).
-- **`hooks/`** — кастомні хуки (`useAccessibility.ts`, `useWindowWidth.ts`).
+- **`hooks/`** — кастомні хуки (`useAccessibility.ts`, `useHeaderScroll.ts`, `useWindowWidth.ts`).
 - **`lib/`** — утиліта `cn()` (`utils.ts`), резерв Redux Store (`redux/`) та `socket.ts`.
 - **`types/`** — централізовані TypeScript-інтерфейси (`api/`, `common/`, `components/`, `hooks/`, `store/`).
-- **`utils/`** — постпроцесинг архівного HTML (`fixLegacyContent.ts`).
+- **`utils/`** — постпроцесинг архівного HTML (`fixLegacyContent.ts`) та універсальний header-aware скрол (`scroll.ts`).
