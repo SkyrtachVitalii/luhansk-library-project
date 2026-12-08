@@ -1,19 +1,22 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service.js';
 import { Post, Prisma } from '@prisma/client';
-import { CreatePostDto } from './dto/create-post.dto.js';
+import { PrismaService } from '../prisma/prisma.service';
+import { CreatePostDto } from './dto/create-post.dto';
+
+export const DEFAULT_POSTS_LIMIT = 7;
+export const MAX_POSTS_LIMIT = 100;
 
 @Injectable()
 export class PostsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   async create(createPostDto: CreatePostDto): Promise<Post> {
     return this.prisma.post.create({
       data: {
         title: createPostDto.title,
-        shortDescription: '', // Dummy since it was not in old body but Prisma needs it
+        shortDescription: '',
         content: createPostDto.content,
-        imageUrl: '', // Dummy
+        imageUrl: '',
         category: createPostDto.category,
         author: createPostDto.author,
         tags: createPostDto.tags || [],
@@ -22,8 +25,16 @@ export class PostsService {
   }
 
   async findAll(page: number, limit: number, category?: string, lang?: string) {
-    const currentPage = page || 1;
-    const itemsPerPage = limit || 7;
+    const normalizedPage = Number.isFinite(page) ? Math.floor(page) : 1;
+    const currentPage = normalizedPage >= 1 ? normalizedPage : 1;
+
+    const normalizedLimit = Number.isFinite(limit)
+      ? Math.floor(limit)
+      : DEFAULT_POSTS_LIMIT;
+    const itemsPerPage =
+      normalizedLimit >= 1
+        ? Math.min(normalizedLimit, MAX_POSTS_LIMIT)
+        : DEFAULT_POSTS_LIMIT;
 
     const filter: Prisma.PostWhereInput = {};
     if (category) {

@@ -1,29 +1,61 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { UsersService } from '../users/users.service.js';
+import { Role } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
-import { CreateUserDto } from '../users/dto/create-user.dto.js';
-import { LoginDto } from './dto/login.dto.js';
+import { SafeUser, UsersService } from '../users/users.service';
+import { LoginDto } from './dto/login.dto';
+import { RegisterDto } from './dto/register.dto';
+import type { JwtPayload } from './auth.types';
 
 @Injectable()
 export class AuthService {
   constructor(
-    private usersService: UsersService,
-    private jwtService: JwtService,
+    private readonly usersService: UsersService,
+    private readonly jwtService: JwtService,
   ) {}
 
   /**
-   * Публічна реєстрація. `role` з тіла запиту свідомо відкидається, інакше
-   * будь-хто зміг би зареєструватися адміністратором — роль призначає лише
-   * admin через POST /users.
+   * Публічна реєстрація. Поле `role` відсутнє в RegisterDto і додатково
+   * примусово фіксується як `Role.user`, щоб унеможливити ескалацію прав.
    */
-  async register(data: CreateUserDto) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { role: _, ...safeData } = data;
-    return this.usersService.create(safeData);
+  async register(data: RegisterDto): Promise<SafeUser> {
+    const {
+      firstName,
+      lastName,
+      patronymic,
+      email,
+      password,
+      phone,
+      dateOfBirth,
+      gender,
+      address,
+      education,
+      activitiField,
+      workplace,
+      addictionalInfo,
+      gdprConsent,
+    } = data;
+
+    return this.usersService.create({
+      firstName,
+      lastName,
+      patronymic,
+      email,
+      password,
+      phone,
+      dateOfBirth,
+      gender,
+      address,
+      education,
+      activitiField,
+      workplace,
+      addictionalInfo,
+      gdprConsent,
+      role: Role.user,
+    });
   }
 
-  async login(loginDto: LoginDto) {
+  async login(loginDto: LoginDto): Promise<{ user: SafeUser; token: string }> {
     const user = await this.usersService.findOneByEmail(loginDto.email);
     if (!user) {
       throw new UnauthorizedException('Invalid email or password');
@@ -34,7 +66,7 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
-    const payload = { userId: user.id, role: user.role };
+    const payload: JwtPayload = { userId: user.id, role: user.role };
     const token = await this.jwtService.signAsync(payload);
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars

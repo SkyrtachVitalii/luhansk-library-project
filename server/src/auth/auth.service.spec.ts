@@ -1,38 +1,73 @@
-﻿/* eslint-disable @typescript-eslint/unbound-method, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument */
-import { Test, TestingModule } from '@nestjs/testing';
-import { AuthService } from './auth.service';
-import { UsersService } from '../users/users.service';
-import { JwtService } from '@nestjs/jwt';
+﻿import { Test, TestingModule } from '@nestjs/testing';
 import { UnauthorizedException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { Gender, Role, User } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
+import { AuthService } from './auth.service';
+import { UsersService, SafeUser } from '../users/users.service';
+import { CreateUserDto } from '../users/dto/create-user.dto';
+import { RegisterDto } from './dto/register.dto';
 
 jest.mock('bcryptjs');
 
+const makeSafeUser = (overrides: Partial<SafeUser> = {}): SafeUser => ({
+  id: 1,
+  firstName: 'Test',
+  lastName: 'User',
+  patronymic: null,
+  email: 'test@test.com',
+  phone: '1234567890',
+  dateOfBirth: new Date('2000-01-01T00:00:00.000Z'),
+  gender: Gender.Male,
+  address: '',
+  education: null,
+  activitiField: null,
+  workplace: null,
+  addictionalInfo: null,
+  gdprConsent: true,
+  role: Role.user,
+  createdAt: new Date('2025-01-01T00:00:00.000Z'),
+  updatedAt: new Date('2025-01-01T00:00:00.000Z'),
+  ...overrides,
+});
+
+const makeUser = (overrides: Partial<User> = {}): User => ({
+  ...makeSafeUser(),
+  passwordHash: 'hashed-password',
+  ...overrides,
+});
+
 describe('AuthService', () => {
   let authService: AuthService;
-  let usersService: jest.Mocked<UsersService>;
-  let jwtService: jest.Mocked<JwtService>;
+  let createMock: jest.Mock<Promise<SafeUser>, [CreateUserDto]>;
+  let findOneByEmailMock: jest.Mock<Promise<User | null>, [string]>;
+  let signAsyncMock: jest.Mock<Promise<string>, [Record<string, unknown>]>;
 
   beforeEach(async () => {
-    const mockUsersService = {
-      create: jest.fn(),
-      findOneByEmail: jest.fn(),
-    };
-    const mockJwtService = {
-      signAsync: jest.fn(),
-    };
+    createMock = jest.fn<Promise<SafeUser>, [CreateUserDto]>();
+    findOneByEmailMock = jest.fn<Promise<User | null>, [string]>();
+    signAsyncMock = jest.fn<Promise<string>, [Record<string, unknown>]>();
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
-        { provide: UsersService, useValue: mockUsersService },
-        { provide: JwtService, useValue: mockJwtService },
+        {
+          provide: UsersService,
+          useValue: {
+            create: createMock,
+            findOneByEmail: findOneByEmailMock,
+          },
+        },
+        {
+          provide: JwtService,
+          useValue: {
+            signAsync: signAsyncMock,
+          },
+        },
       ],
     }).compile();
 
     authService = module.get<AuthService>(AuthService);
-    usersService = module.get(UsersService);
-    jwtService = module.get(JwtService);
   });
 
   afterEach(() => {
@@ -40,51 +75,62 @@ describe('AuthService', () => {
   });
 
   describe('register', () => {
-    it('should successfully register a user', async () => {
-      const createUserDto: any = {
+    it('should register a user and enforce Role.user', async () => {
+      const registerDto: RegisterDto = {
+        firstName: 'Test',
+        lastName: 'User',
         email: 'test@test.com',
         password: 'password',
       };
-      const expectedUser: any = { id: 1, ...createUserDto };
+      const expectedUser = makeSafeUser();
 
-      usersService.create.mockResolvedValue(expectedUser);
+      createMock.mockResolvedValue(expectedUser);
 
-      const result = await authService.register(createUserDto);
+      const result = await authService.register(registerDto);
       expect(result).toEqual(expectedUser);
-      expect(usersService.create).toHaveBeenCalledWith(createUserDto);
+      expect(createMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          firstName: 'Test',
+          lastName: 'User',
+          email: 'test@test.com',
+          password: 'password',
+          role: Role.user,
+        }),
+      );
     });
 
-    it('should ignore a role passed in the request body', async () => {
-      const createUserDto: any = {
+    it('should ignore any unexpected role property on runtime payload', async () => {
+      const maliciousPayload = {
+        firstName: 'Test',
+        lastName: 'User',
         email: 'test@test.com',
         password: 'password',
-        role: 'admin',
-      };
-      usersService.create.mockResolvedValue({ id: 1 } as any);
+        role: Role.admin,
+      } as unknown as RegisterDto;
+      createMock.mockResolvedValue(makeSafeUser());
 
-      await authService.register(createUserDto);
+      await authService.register(maliciousPayload);
 
-      expect(usersService.create).toHaveBeenCalledWith({
-        email: 'test@test.com',
-        password: 'password',
-      });
+      expect(createMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          email: 'test@test.com',
+          role: Role.user,
+        }),
+      );
     });
   });
 
   describe('login', () => {
     it('should throw UnauthorizedException if user not found', async () => {
-      usersService.findOneByEmail.mockResolvedValue(null);
+      findOneByEmailMock.mockResolvedValue(null);
+
       await expect(
         authService.login({ email: 'test@test.com', password: 'password' }),
       ).rejects.toThrow(UnauthorizedException);
     });
 
     it('should throw UnauthorizedException if password does not match', async () => {
-      usersService.findOneByEmail.mockResolvedValue({
-        id: 1,
-        passwordHash: 'hash',
-        role: 'user',
-      } as any);
+      findOneByEmailMock.mockResolvedValue(makeUser());
       (bcrypt.compare as jest.Mock).mockResolvedValue(false);
 
       await expect(
@@ -92,16 +138,13 @@ describe('AuthService', () => {
       ).rejects.toThrow(UnauthorizedException);
     });
 
-    it('should return user without password and token if login successful', async () => {
-      const mockUser = {
-        id: 1,
-        passwordHash: 'hash',
-        role: 'user',
-        email: 'test@test.com',
-      };
-      usersService.findOneByEmail.mockResolvedValue(mockUser as any);
+    it('should return user without passwordHash and token if login successful', async () => {
+      const mockUser = makeUser({ id: 5, role: Role.manager });
+      const expectedSafeUser = makeSafeUser({ id: 5, role: Role.manager });
+
+      findOneByEmailMock.mockResolvedValue(mockUser);
       (bcrypt.compare as jest.Mock).mockResolvedValue(true);
-      jwtService.signAsync.mockResolvedValue('token');
+      signAsyncMock.mockResolvedValue('jwt-token');
 
       const result = await authService.login({
         email: 'test@test.com',
@@ -109,12 +152,12 @@ describe('AuthService', () => {
       });
 
       expect(result).toEqual({
-        user: { id: 1, role: 'user', email: 'test@test.com' },
-        token: 'token',
+        user: expectedSafeUser,
+        token: 'jwt-token',
       });
-      expect(jwtService.signAsync).toHaveBeenCalledWith({
-        userId: 1,
-        role: 'user',
+      expect(signAsyncMock).toHaveBeenCalledWith({
+        userId: 5,
+        role: Role.manager,
       });
     });
   });

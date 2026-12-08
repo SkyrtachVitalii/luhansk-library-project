@@ -13,7 +13,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
  * serverless-функції піднімає власний пул. Тому в проді пул обмежений
  * одним з'єднанням і йде через PgBouncer-ендпоінт (`-pooler` у хості).
  */
-const isServerless = Boolean(process.env.VERCEL);
+const isServerless = (): boolean => Boolean(process.env.VERCEL);
 
 @Injectable()
 export class PrismaService
@@ -31,13 +31,14 @@ export class PrismaService
       );
     }
 
+    const serverless = isServerless();
     const pool = new Pool({
       connectionString,
-      max: isServerless ? 1 : 5,
+      max: serverless ? 1 : 5,
       idleTimeoutMillis: 10_000,
       // Neon присипляє compute після простою — перше з'єднання чекає на пробудження
       connectionTimeoutMillis: 15_000,
-      allowExitOnIdle: isServerless,
+      allowExitOnIdle: serverless,
     });
 
     super({ adapter: new PrismaPg(pool) });
@@ -51,11 +52,16 @@ export class PrismaService
   }
 
   async onModuleInit(): Promise<void> {
-    await this.$connect();
+    if (!isServerless()) {
+      await this.$connect();
+    }
   }
 
   async onModuleDestroy(): Promise<void> {
-    await this.$disconnect();
-    await this.pool.end();
+    try {
+      await this.$disconnect();
+    } finally {
+      await this.pool.end();
+    }
   }
 }

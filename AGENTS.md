@@ -1,72 +1,72 @@
 # Інструкції та контекст проєкту для Агента Antigravity
 
-Цей проєкт є монорепозиторієм сайту бібліотеки. Він складається з трьох основних частин: `server` (бекенд), `client` (фронтенд) та `migration` (скрипти для імпорту архівних даних).
+Цей проєкт є монорепозиторієм вебпорталу Луганської обласної універсальної наукової бібліотеки (ЛОУНБ), версія **v1.0**. Він складається з модулів `server` (бекенд), `client` (фронтенд) та допоміжних скриптів імпорту архіву (`/migration`, `server/prisma/`). (`server_old/` — заморожений архівний прототип, який не модифікується.)
 
 ---
 
 ## 1. Загальні правила для всього проєкту (Global Constraints)
 
-- **Мова коду:** Весь проєкт використовує **TypeScript**. Завжди суворо типізуй функції, інтерфейси, пропси та стейти. Не використовуй `any`.
-- **Запуск:** Звертай увагу, що серверна частина використовує тип модулів CommonJS (`"type": "commonjs"` у package.json), але розробка ведеться через `ts-node` та `nodemon`.
-- **Архітектура:** Модулі мають бути ізольованими. Не переплітай логіку сервера, клієнта та міграцій між собою.
+- **Мова коду та типізація:** Весь проєкт використовує **TypeScript**. Завжди суворо типізуй функції, інтерфейси, DTO, пропси та стейти. Заборонено використовувати `any`.
+- **Версія Node.js:** Проєкт стандартизований під **Node.js 24.x LTS** (`"engines": { "node": "24.x" }` у `client/package.json` та `server/package.json`).
+- **Архітектурна ізоляція:** Модулі `server` і `client` мають бути ізольованими (спілкуються лише через HTTP REST API / Next.js rewrites / Route Handlers). Клієнт не має прямого доступу до БД.
+- **Резерв під v1.1+ (НЕ ВИДАЛЯТИ):** Пакети та заготовки **WebSockets (`socket.io-client`, `client/src/lib/socket.ts`)** і **Redux Toolkit (`client/src/lib/redux/store.ts`, `postsSlice.ts`)** закладені на наступну ітерацію (`v1.1`) — їх не можна видаляти.
+- **Тестування нового функціоналу:** Будь-які зміни бізнес-логіки, API чи UI-компонентів повинні супроводжуватися відповідними тестами:
+  - `/server`: unit-тести (`*.spec.ts`) і Supertest E2E-тести (`test/*.e2e-spec.ts`) із мокнутою Prisma (`createMockPrismaService`);
+  - `/client`: Jest + React Testing Library (`*.test.ts(x)`).
 
 ---
 
 ## 2. Модуль: SERVER (`/server`)
 
-### Технологічний стек & Залежності:
-- **Framework:** Express v5.1.0 (Увага: використовується нова 5-та версія Express).
-- **База даних:** MongoDB через Mongoose v9.0.0.
-- **Real-time:** Socket.io v4.8.1 (Веб-сокети).
-- **Файли:** Multer v2.0.2 (для парсингу `multipart/form-data`) + Cloudinary v2.8.0.
-- **Тестування:** Jest + Supertest для API-тестів.
+### Технологічний стек & Залежності
+- **Framework:** NestJS v11 (`@nestjs/core`, `@nestjs/platform-express` / Express v5, CommonJS).
+- **База даних:** PostgreSQL (**Neon**) через **Prisma v7** (`@prisma/client` + `@prisma/adapter-pg` + `pg`).
+- **Авторизація та RBAC:** `@nestjs/jwt` (дефолтний TTL **48h** через `JWT_EXPIRES_IN`), `bcryptjs`, `cookie-parser`, `helmet`, `@nestjs/throttler` (на `/auth/login` і `/auth/register`), `AuthGuard`, `RolesGuard` (`@Roles(...)`), `ActiveAdminGuard` (жива перевірка ролі адміна в БД для `/users/*`), fail-fast `getJwtSecret()` (`src/auth/jwt-secret.ts`).
+- **Валідація:** глобальний `ValidationPipe({ whitelist: true, transform: true })` у `src/setup-app.ts` + декоратори `class-validator` у DTO.
+- **Медіафайли:** `multer` (пам'ять/буфер, ліміт за замовчуванням **4 MB** через `UPLOAD_MAX_SIZE_MB` під ліміт Vercel 4.5 MB, білий список MIME: JPEG, PNG, WebP, GIF, PDF) -> потокове завантаження в **Cloudinary**.
+- **Serverless / Хостинг:** єдина конфігурація `setupApp(app)` для локального `src/main.ts` і Vercel-адаптера `api/index.ts`.
+- **Тестування:** Jest + Supertest + `jest-mock-extended` (100% офлайн, без реальних запитів до Neon чи Cloudinary).
 
-### Правила для Агента:
-- **Контроль версій Express:** Оскільки використовується Express 5, обробка помилок в асинхронних маршрутах відбувається автоматично. Не пиши зайві блоки `try-catch` там, де Express може самостійно перехопити помилку в middleware.
-- **Завантаження файлів:** Усі медіафайли (книги, обкладинки) мають спочатку оброблятися через `multer` (як буфер або тимчасові файли) і одразу завантажуватися в Cloudinary. Не зберігай файли на постійній основі локально на сервері.
-- **Веб-сокети:** Логіка `socket.io` має бути винесена в окремий модуль/сервіс (наприклад, `src/socket/`), щоб не засмічувати файл `src/index.ts`.
-- **Тести:** Перед релізом фіч обов'язково запускай `npm run test`. Написання тестів для нових ендпоінтів за допомогою `supertest` є обов'язковим.
+### Правила для Агента
+- **Серверні помилки та CORS:** Не обгортай `HttpException` (`NotFoundException`, `ForbiddenException`, `BadRequestException`) у загальний `400` у контролерах. CORS конфігурується через `CORS_ORIGINS` у `setup-app.ts`.
+- **Neon Serverless гігієна:** `PrismaService` використовує `max: 1` і `allowExitOnIdle: true` на Vercel, а `onModuleInit()` не викликає `$connect()` у serverless-середовищі, щоб не будити compute Neon без реального SQL-запиту. `GET /api/health` працює без БД.
+- **Безпека даних:** Ніколи не повертай `passwordHash` за межі `AuthService` — використовуй `SafeUser` та `omit: { passwordHash: true }`.
+- **Секрети JWT:** Не використовуй хардкодні фолбек-секрети в production/Vercel — використовуй `getJwtSecret()`.
+- **Перевірка перед релізом:** `npm run lint`, `npx tsc --noEmit`, `npm run build` (`prisma generate && nest build`), `npm run test`, `npm run test:e2e`.
 
 ---
 
 ## 3. Модуль: CLIENT (`/client`)
 
-### Технологічний стек & Залежності:
-- **Framework:** Next.js v16.2.4 (App Router), React v19.2.5.
-- **Стейт-менеджмент:** Redux Toolkit v2.11.0 + React-redux.
-- **Стилі:** Sass (SCSS) v1.89.2.
-- **Анімації:** GSAP v3.14.2.
-- **Інші важливі пакети:** `html-react-parser` (для рендерингу HTML з бази даних бібліотеки), `jose` (для JWT/Auth на стороні Next.js Middleware), `socket.io-client` для конекту з сервером.
+### Технологічний стек & Залежності
+- **Framework:** Next.js v16.5 (App Router, `src/proxy.ts`), React v19.3.
+- **Стилі & UI:** Sass Modules (`*.module.scss`) + Tailwind CSS v3 + `@base-ui/react` / shadcn + `next-themes` на спільних CSS-змінних (`:root` і `.dark`).
+- **Безпека та HTML:** `jose` (перевірка JWT у `src/proxy.ts` з fail-closed режимом у prod), `isomorphic-dompurify@3.19.0` (санітизація HTML у `SafeHTML` і `SingleOldPost`).
+- **Анімації:** GSAP (`gsap.context()` / `useGSAP` з обов'язковим очищенням).
+- **Тестування:** Jest + `@testing-library/react` + `jest-environment-jsdom`.
 
-### Правила для Агента:
-- **React 19 & Next.js 16:** Використовуй Server Components за замовчуванням. Додавай директиву `"use client"` лише туди, де потрібен Redux, GSAP анімації або хуки React (useState, useEffect).
-- **Стилізація:** Пиши модульний SCSS (`*.module.scss`). Уникай глобальних стилів.
-- **Анімації:** При роботі з GSAP обов'язково використовуй очищення контексту (наприклад, `gsap.context()` або хук `useGSAP`), щоб запобігти витоку пам'яті під час ререндерів React.
-- **Безпека:** Для перевірки сесій у Next.js Middleware використовуй виключно бібліотеку `jose`. `bcryptjs` та `mongoose` у package.json клієнта присутні, але їх використання дозволено **лише в Server Actions** або Next.js API Routes, вони не мають потрапляти у клієнтський бандл.
+### Правила для Агента
+- **Server Components за замовчуванням:** Використовуй `"use client"` лише там, де потрібні хуки, Redux, GSAP або інтерактивність браузера.
+- **First-Party Cookies та економія Neon:**
+  - Браузерні мутації автентифікації та `GET /api/auth/me` йдуть через Route Handlers (`src/app/api/auth/*`), решта `/api/*` — через `rewrites` у `next.config.ts`.
+  - `GET /api/auth/me` не звертається до бекенду, якщо куки `token` немає; `Header.tsx` перевіряє сесію на mount та по події `auth-change` (не на кожен `pathname`).
+  - Публічні сторінки та архіви кешуються в `src/api/posts.server.ts` через `revalidate` і `React.cache()`.
+- **Стан v1.0 для постів/календаря/каталогу:** У v1.0 не реалізується редактор постів; незавершені розділи (`/calendar`, `/e-catalog`, `/admin/all-posts`, `/admin/add-post`, `/admin/calendar`) використовують `ComingSoon`, щоб уникнути 404.
+- **Перевірка перед релізом:** `npm run lint`, `npx next typegen`, `npx tsc --noEmit`, `npm run test`, `npm run build`.
 
 ---
 
-## 4. Модуль: MIGRATION (`/migration`)
+## 4. Модуль: MIGRATION (`/migration` та `server/prisma/`)
 
-### Призначення модулю:
-Ця папка містить скрипти для парсингу, скачування та імпорту архівних файлів старого сайту бібліотеки. Вона переносить текстові дані в MongoDB, а медіафайли — в Cloudinary.
-
-### Правила для Агента:
-- **Особливість стеку:** Оскільки окремого package.json для міграцій немає, скрипти працюють у контексті серверних залежностей (`mongoose` та `cloudinary` беруться з конфігурації сервера). Запуск має відбуватися через `ts-node`.
-- **Логіка імпорту:**
-  1. Скрипт викачує архівний файл/лінк старого сайту.
-  2. Якщо є файл (зображення, PDF книги): він завантажується в Cloudinary, а скрипт отримує `secure_url` та `public_id`.
-  3. Усі текстові метадані (назва книги, автор, опис) разом із посиланням на Cloudinary записуються в MongoDB згідно зі схемами Mongoose, визначеними в `/server/src/models`.
-- **Обмеження та безпека:**
-  - **Пагінація та ліміти:** Ніколи не запускай імпорт всього архіву одночасно. Скрипт повинен обробляти дані батчами (пакетами, наприклад по 20-50 елементів), щоб не перевантажити ліміти Cloudinary та пам'ять процесу.
-  - **Логування:** Обов'язково створюй лог-файли (`migration.log`) або детально виводь у консоль статус: що успішно завантажено, а на якому файлі сталася помилка.
-  - **Idempotency (Повторюваність):** Перед імпортом запису перевіряй у базі даних MongoDB, чи ця книга/файл вже не були імпортовані раніше (наприклад, за унікальним старим ID або URL), щоб уникнути дублікатів.
+- **Стек:** Скрипти імпорту працюють у контексті серверних залежностей (`@prisma/client`, `cloudinary`, `sharp`) через `ts-node`.
+- **Безпека та ідемпотентність:** Пакетна обробка, логування, `upsert` за унікальним `oldId` (`Post.oldId`), міграції схеми виконуються через `DIRECT_URL` (`server/prisma.config.ts`).
 
 ---
 
 ## 5. Файли, які Агенту ЗАБОРОНЕНО чіпати самостійно
 
-Без прямої команди користувача у чаті, агент **не має права модифікувати**:
-1. Конфігураційні файли: `next.config.js`, `tsconfig.json` в обох папках.
-2. Файли конфігурації ESLint та Jest.
-3. Готові файли налаштування підключення до бази даних (`db.ts` або аналогічні на сервері).
+Без прямої команди користувача у чаті агент **не має права модифікувати**:
+1. Конфігураційні файли: `next.config.ts`, `tsconfig.json` (та `tsconfig.build.json`), `server/vercel.json`.
+2. Файли конфігурації ESLint та Jest (`eslint.config.mjs`, `jest.config.ts`, `test/jest-e2e.json`).
+3. Базові налаштування підключення до БД (`server/prisma.config.ts`, `server/prisma/schema.prisma`, `server/src/prisma/prisma.service.ts`) без погодження міграцій/пулу.
+4. Заморожену папку `server_old/`.

@@ -25,7 +25,12 @@ async function createServer(): Promise<express.Express> {
 }
 
 export default async function handler(req: Request, res: Response) {
-  serverPromise ??= createServer();
+  // Скидаємо проміс при збої ініціалізації, щоб наступні запити на теплому
+  // інстансі не отримували назавжди закешований rejected Promise.
+  serverPromise ??= createServer().catch((error: unknown) => {
+    serverPromise = undefined;
+    throw error;
+  });
   const server = await serverPromise;
   server(req, res);
 }

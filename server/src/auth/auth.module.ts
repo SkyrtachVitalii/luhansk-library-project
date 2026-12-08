@@ -1,22 +1,26 @@
 import { Module, forwardRef } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
-import { AuthController } from './auth.controller.js';
-import { AuthService } from './auth.service.js';
-import { AuthGuard } from './guards/auth.guard.js';
-import { AdminGuard } from './guards/admin.guard.js';
-import { UsersModule } from '../users/users.module.js';
+import { AuthController } from './auth.controller';
+import { AuthService } from './auth.service';
+import { AuthGuard } from './guards/auth.guard';
+import { ActiveAdminGuard } from './guards/active-admin.guard';
+import { RolesGuard } from './guards/roles.guard';
+import { UsersModule } from '../users/users.module';
+import { getJwtExpiresInSeconds, getJwtSecret } from './jwt-secret';
 
 @Module({
   imports: [
     forwardRef(() => UsersModule),
-    JwtModule.register({
+    JwtModule.registerAsync({
       global: true,
-      secret: process.env.JWT_SECRET || 'fallback_secret_key',
-      signOptions: { expiresIn: '7d' },
+      useFactory: () => ({
+        secret: getJwtSecret(),
+        signOptions: { expiresIn: getJwtExpiresInSeconds() },
+      }),
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, AuthGuard, AdminGuard],
-  exports: [AuthService, AuthGuard, AdminGuard],
+  providers: [AuthService, AuthGuard, RolesGuard, ActiveAdminGuard],
+  exports: [AuthService, AuthGuard, RolesGuard, ActiveAdminGuard],
 })
 export class AuthModule {}

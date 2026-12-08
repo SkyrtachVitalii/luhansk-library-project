@@ -1,98 +1,71 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Luhansk Library — Server Module (`NestJS 11 + Prisma 7`)
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Бекенд-сервіс вебпорталу Луганської обласної універсальної наукової бібліотеки (версія **v1.0**). Побудований на **NestJS 11** (Express 5), **Prisma 7** (**Neon PostgreSQL**) та **Cloudinary**, з підтримкою як локального запуску, так і serverless-деплою на **Vercel**.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+---
 
-## Description
+## Архітектура та модулі (`src/`)
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+- **`main.ts`** — локальна точка входу (`PORT ?? 5000`) з `enableShutdownHooks()` для коректного закриття пулу БД.
+- **`api/index.ts`** — serverless-адаптер для Vercel (`ExpressAdapter` + кешування `serverPromise` зі скиданням при збої холодного старту).
+- **`setup-app.ts`** — спільна конфігурація Express/Nest: префікс `/api`, `helmet()`, CORS (`CORS_ORIGINS`), глобальний `ValidationPipe({ whitelist: true, transform: true })`, `cookie-parser`.
+- **`prisma/`** — `PrismaService` з `@prisma/adapter-pg` та `pg.Pool` (`max: 1`, `allowExitOnIdle: true` на Vercel; ліниве підключення на serverless без `$connect()` під час `onModuleInit`; гарантоване закриття пулу в `try/finally` під час `onModuleDestroy`).
+- **`auth/`** — реєстрація (`RegisterDto` без поля `role`), вхід (`httpOnly` `token` cookie + JSON `token`, дефолтний TTL **48 год** через `JWT_EXPIRES_IN`), вихід, `GET /api/auth/me`, захист від brute-force (`ThrottlerGuard` на `/login` та `/register`), спільні типи `JwtPayload`/`AuthenticatedRequest` (`auth.types.ts`), декоратори `@Roles(...)` і `@CurrentUser()`, гварди `AuthGuard`, `RolesGuard`, `ActiveAdminGuard` (жива перевірка актуальної ролі адміна в БД), fail-fast `getJwtSecret()` (`jwt-secret.ts`).
+- **`users/`** — захищений адмін-CRUD (`GET`, `GET /:id`, `POST`, `PATCH /:id`, `DELETE /:id`) із нормалізацією email (lowercase), перехопленням Prisma `P2002`, забороною самовидалення, самозниження ролі та видалення/пониження останнього адміністратора; суворий тип `SafeUser` (`omit: { passwordHash: true }`).
+- **`posts/`** — публічне читання (`GET /api/posts` з обмеженнями пагінації `1 <= limit <= 100`, `page >= 1`, `GET /api/posts/old/:id` через `ParseIntPipe` із чесним `404`) та захищене створення (`POST /api/posts` для `admin` і `manager`). Індекс `Post(lang, createdAt DESC)` оптимізує головну стрічку.
+- **`upload/`** — завантаження файлів у Cloudinary (`POST /api/upload` для `admin` і `manager`) із фільтром MIME (`image/jpeg`, `image/png`, `image/webp`, `image/gif`, `application/pdf`), `resource_type: 'raw'` для PDF і `'auto'` для зображень, перевіркою `CLOUDINARY_*` у проді та лімітом розміру `UPLOAD_MAX_SIZE_MB` (за замовчуванням **4 MB** під ліміт 4.5 MB Vercel).
+- **`app.controller.ts`** — `GET /api` та легкий `GET /api/health` (без запиту в БД).
 
-## Project setup
+---
 
-```bash
-$ npm install
-```
+## Таблиця REST API та RBAC
 
-## Compile and run the project
+| Метод та маршрут | Доступ | Опис |
+| :--- | :--- | :--- |
+| `GET /api` | Публічний | Базовий статус |
+| `GET /api/health` | Публічний | Healthcheck без пробудження Neon |
+| `POST /api/auth/register` | Публічний + `ThrottlerGuard` | Реєстрація читача (`role` примусово `user`) |
+| `POST /api/auth/login` | Публічний + `ThrottlerGuard` | Авторизація, видача JWT (48 год за замовчуванням) та `httpOnly` cookie |
+| `POST /api/auth/logout` | Публічний | Очищення `token` cookie |
+| `GET /api/auth/me` | `AuthGuard` | Поточний `SafeUser` за JWT |
+| `GET /api/posts` | Публічний | Пагінований список постів (`page >= 1`, `limit <= 100`, `category`, `lang`) |
+| `GET /api/posts/old/:id` | Публічний | Отримання поста за архівним `oldId` (`404`, якщо відсутній) |
+| `POST /api/posts` | `AuthGuard` + `RolesGuard` (`admin`, `manager`) | Створення поста з DTO-валідацією |
+| `POST /api/upload` | `AuthGuard` + `RolesGuard` (`admin`, `manager`) | Завантаження зображення/PDF (<= `UPLOAD_MAX_SIZE_MB` MB) у Cloudinary |
+| `GET /api/users` | `AuthGuard` + `RolesGuard(admin)` + `ActiveAdminGuard` | Список усіх користувачів (`SafeUser[]`) |
+| `GET /api/users/:id` | `AuthGuard` + `RolesGuard(admin)` + `ActiveAdminGuard` | Користувач за ID |
+| `POST /api/users` | `AuthGuard` + `RolesGuard(admin)` + `ActiveAdminGuard` | Створення користувача з вибором ролі |
+| `PATCH /api/users/:id` | `AuthGuard` + `RolesGuard(admin)` + `ActiveAdminGuard` | Оновлення профілю, ролі або пароля (без самозниження/втрати останнього адміна) |
+| `DELETE /api/users/:id` | `AuthGuard` + `RolesGuard(admin)` + `ActiveAdminGuard` | Видалення користувача (окрім власного акаунта й останнього адміна) |
 
-```bash
-# development
-$ npm run start
+---
 
-# watch mode
-$ npm run start:dev
+## Змінні оточення та створення головного адміністратора
 
-# production mode
-$ npm run start:prod
-```
+Повний шаблон змінних оточення знаходиться у файлі [`.example.env`](./.example.env) (скопіюйте його в `.env` локально та заповніть реальними значеннями; `.env` не комітиться в Git).
 
-## Run tests
+- `DATABASE_URL` використовується в рантаймі через PgBouncer (`-pooler`).
+- `DIRECT_URL` використовується Prisma CLI для міграцій (`prisma.config.ts`) та скриптів сідингу.
+- `JWT_SECRET` обов'язковий у `production` / `VERCEL` (fail-fast) і має збігатися зі значенням на клієнті; `JWT_EXPIRES_IN` за замовчуванням дорівнює `48h`.
+- **Створення першого адміністратора:** винесено в окрему інструкцію [`docs/CREATE_ADMIN.md`](./docs/CREATE_ADMIN.md) (ідемпотентний скрипт `npm run seed:admin`).
 
-```bash
-# unit tests
-$ npm run test
+---
 
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
-```
-
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+## Скрипти та тестування (Node.js 24.x LTS)
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+npm install           # автоматично запускає postinstall: prisma generate
+npm run start:dev     # розробка з watch
+npm run lint          # перевірка ESLint (без автозмін)
+npm run lint:fix      # ESLint з автовиправленням
+npx tsc --noEmit      # перевірка типів
+npm run build         # prisma generate && nest build
+npm run test          # unit-тести (100% офлайн)
+npm run test:e2e      # Supertest E2E-тести (100% офлайн)
+npm run seed:admin    # створення / оновлення головного адміністратора (див. docs/CREATE_ADMIN.md)
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+### Архітектура офлайн-тестів
+Усі unit- та E2E-тести працюють без підключення до хмарної БД Neon та Cloudinary API:
+- `src/prisma/prisma.mock.ts` (`createMockPrismaService()` на `jest-mock-extended`) надає типізований `MockPrismaService`.
+- E2E-тести (`test/*.e2e-spec.ts`) піднімають `AppModule` через `setupApp()` і перевіряють HTTP-коди, DTO-валідацію, cookies, RBAC-гарди (включно з `ActiveAdminGuard`) та multipart-завантаження зображень/PDF з мокнутим Cloudinary.

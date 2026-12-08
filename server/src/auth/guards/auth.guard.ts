@@ -5,35 +5,48 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { Role } from '@prisma/client';
 import type { Request } from 'express';
+import { getJwtSecret } from '../jwt-secret';
+import type { AuthenticatedRequest, JwtPayload } from '../auth.types';
 
-interface RequestWithUser extends Request {
-  user?: { userId: number; role: string };
-}
+const VALID_ROLES = new Set<string>(Object.values(Role));
 
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(private readonly jwtService: JwtService) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest<RequestWithUser>();
+    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const token = this.extractTokenFromRequest(request);
 
     if (!token) {
       throw new UnauthorizedException('Authentication required');
     }
 
+    // Отримуємо секрет до try/catch, щоб відсутній JWT_SECRET у проді
+    // піднімав серверну помилку 500, а не маскувався під 401.
+    const secret = getJwtSecret();
+
     try {
-      const payload = await this.jwtService.verifyAsync<{
-        userId: number;
-        role: string;
-      }>(token, {
-        secret: process.env.JWT_SECRET || 'fallback_secret_key',
+      const payload = await this.jwtService.verifyAsync<JwtPayload>(token, {
+        secret,
       });
+
+      if (
+        typeof payload.userId !== 'number' ||
+        !Number.isInteger(payload.userId) ||
+        typeof payload.role !== 'string' ||
+        !VALID_ROLES.has(payload.role)
+      ) {
+        throw new UnauthorizedException('Invalid or expired token');
+      }
+
       request.user = payload;
     } catch {
       throw new UnauthorizedException('Invalid or expired token');
     }
+
     return true;
   }
 

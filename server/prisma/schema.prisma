@@ -29,6 +29,7 @@ model Post {
   originalData     Json?
 
   @@index([createdAt(sort: Desc)])
+  @@index([lang, createdAt(sort: Desc)])
   @@index([category, lang, createdAt(sort: Desc)])
 }
 
