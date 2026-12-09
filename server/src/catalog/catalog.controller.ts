@@ -65,46 +65,33 @@ export class CatalogController {
   }
 
   @Get('records/:id')
-  @UseGuards(OptionalAuthGuard)
   @ApiOperation({
     summary: 'Отримати детальну картку видання та наявність примірників',
   })
   @ApiOkResponse({ type: CatalogRecordDetailDto })
-  getRecordById(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user?: JwtPayload,
-  ) {
-    return this.catalogService.getRecordById(id, user);
+  getRecordById(@Param('id', ParseIntPipe) id: number) {
+    return this.catalogService.getRecordById(id);
   }
 
   @Post('records/batch')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(OptionalAuthGuard)
   @ApiOperation({
     summary:
       'Отримати список видань за масивом recno2 (для вкладки «Відібране»)',
   })
   @ApiOkResponse({ type: [CatalogRecordItemDto] })
-  getRecordsBatch(
-    @Body() dto: CatalogIdsDto,
-    @CurrentUser() user?: JwtPayload,
-  ) {
-    return this.catalogService.getRecordsByIds(dto.ids, user);
+  getRecordsBatch(@Body() dto: CatalogIdsDto) {
+    return this.catalogService.getRecordsByIds(dto.ids);
   }
 
   @Post('export')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(OptionalAuthGuard)
   @Throttle({ default: { limit: 15, ttl: 60_000 } })
   @ApiOperation({
     summary: 'Експортувати відібрані записи у Word-сумісний файл (.doc)',
   })
-  async exportRecords(
-    @Body() dto: CatalogIdsDto,
-    @Res() res: Response,
-    @CurrentUser() user?: JwtPayload,
-  ) {
-    const buffer = await this.catalogService.exportRecords(dto.ids, user);
+  async exportRecords(@Body() dto: CatalogIdsDto, @Res() res: Response) {
+    const buffer = await this.catalogService.exportRecords(dto.ids);
     res.setHeader('Content-Type', 'application/msword; charset=utf-8');
     res.setHeader(
       'Content-Disposition',

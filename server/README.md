@@ -96,8 +96,8 @@ npm run seed:admin    # створення / оновлення головног
 
 ---
 
-## Стратегія гілок Git
+## Стратегія гілок Git та Docker
 
+- **Docker:** `server/Dockerfile` використовує multi-stage збірку на `node:24-alpine` (запуск `node dist/src/main` під користувачем `node`) із підтримкою `npx prisma migrate deploy` та `npm run seed:admin`. Повні інструкції локального та VPS-запуску наведені в кореневому [`../README.md`](../README.md).
 - Усі робочі гілки (`feature/*`, `fix/*`, `refactor/*`, `chore/*`, `docs/*`) створюються **від гілки `dev`** і вливаються назад у **`dev`** (залежно від задачі).
 - **У гілку `main` дозволено мерджити виключно гілку `dev`.**
-- Детальні правила наведені у кореневому [`../README.md`](../README.md).

@@ -234,6 +234,9 @@ function inferSemanticKey(
   const lowerMemo = memo.toLowerCase();
   const lowerLabel = ukLabel.toLowerCase();
 
+  if (lowerLabel.includes('роботи автора') || lowerMemo.includes('700p')) {
+    return 'workplace';
+  }
   if (lowerMemo.includes('899b') || lowerLabel.includes('шифр')) {
     return 'storage';
   }
@@ -280,9 +283,6 @@ function inferSemanticKey(
     lowerLabel.includes('індекс')
   ) {
     return 'classification';
-  }
-  if (lowerLabel.includes('роботи автора')) {
-    return 'workplace';
   }
 
   return 'other';
@@ -471,7 +471,6 @@ export class CatalogService {
 
   private async loadElectronicResourcesMap(
     recno2List: number[],
-    isAuthenticated: boolean,
   ): Promise<Map<number, CatalogElectronicResource[]>> {
     const map = new Map<number, CatalogElectronicResource[]>();
     if (recno2List.length === 0) return map;
@@ -499,12 +498,6 @@ export class CatalogService {
     for (const row of rows) {
       const recno2 = Number(row.recno2);
       const accessMethod = (row.access_meth ?? '').trim();
-      const indicator = (row.f_indicator ?? '').trim();
-      const isPublic = indicator.endsWith('2');
-
-      if (!isAuthenticated && !isPublic && accessMethod !== 'l-ftp') {
-        continue;
-      }
 
       const list = map.get(recno2) ?? [];
       if (accessMethod === 'l-ftp' && row.recno) {
@@ -638,10 +631,7 @@ export class CatalogService {
     );
 
     const recno2List = rows.map((r) => Number(r.recno_2));
-    const elMap = await this.loadElectronicResourcesMap(
-      recno2List,
-      Boolean(user),
-    );
+    const elMap = await this.loadElectronicResourcesMap(recno2List);
 
     const items = rows.map((row) =>
       this.formatBibliographicRecord(row, elMap.get(Number(row.recno_2)) ?? []),
@@ -660,10 +650,7 @@ export class CatalogService {
     };
   }
 
-  async getRecordById(
-    recno2: number,
-    user?: JwtPayload,
-  ): Promise<CatalogRecordDetail> {
+  async getRecordById(recno2: number): Promise<CatalogRecordDetail> {
     const row = await this.unilibClient.queryOne<DescripRow>(
       `SELECT RECNO_2, ROOTID, STATUS, PRESS_MARKS, AUTHOR,
               HEADING, REST_INFO, PUBLIC_YEAR, VOLUMES, IMG
@@ -676,10 +663,7 @@ export class CatalogService {
       throw new NotFoundException('Запис у каталозі не знайдено.');
     }
 
-    const elMap = await this.loadElectronicResourcesMap(
-      [recno2],
-      Boolean(user),
-    );
+    const elMap = await this.loadElectronicResourcesMap([recno2]);
     const base = this.formatBibliographicRecord(row, elMap.get(recno2) ?? []);
 
     const holdings: CatalogHoldingItem[] = [];
@@ -728,10 +712,7 @@ export class CatalogService {
     };
   }
 
-  async getRecordsByIds(
-    ids: number[],
-    user?: JwtPayload,
-  ): Promise<CatalogRecordItem[]> {
+  async getRecordsByIds(ids: number[]): Promise<CatalogRecordItem[]> {
     const uniqueIds = Array.from(new Set(ids)).slice(0, 100);
     if (uniqueIds.length === 0) return [];
 
@@ -746,7 +727,6 @@ export class CatalogService {
 
     const elMap = await this.loadElectronicResourcesMap(
       rows.map((r) => Number(r.recno_2)),
-      Boolean(user),
     );
 
     const byId = new Map(
@@ -764,8 +744,8 @@ export class CatalogService {
       .filter((item): item is CatalogRecordItem => item !== undefined);
   }
 
-  async exportRecords(ids: number[], user?: JwtPayload): Promise<Buffer> {
-    const records = await this.getRecordsByIds(ids, user);
+  async exportRecords(ids: number[]): Promise<Buffer> {
+    const records = await this.getRecordsByIds(ids);
     if (records.length === 0) {
       throw new NotFoundException('Не знайдено записів для експорту.');
     }

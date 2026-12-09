@@ -1,4 +1,5 @@
 import { cache } from 'react';
+import { connection } from 'next/server';
 import {
   DEFAULT_POST_LANG,
   IPost,
@@ -97,14 +98,22 @@ const fetchListSafe = cache(
     category?: PostCategory,
     tag?: string,
   ): Promise<PostsResponse | null> => {
+    let payload: PostsResponse | null = null;
     try {
       const res = await fetch(url, requestInit(revalidate, category, tag));
-      if (!res.ok) return null;
-      return (await res.json()) as PostsResponse;
+      if (res.ok) {
+        payload = (await res.json()) as PostsResponse;
+      }
     } catch (error) {
       console.error(`Failed to fetch posts (${category ?? tag ?? 'all'}):`, error);
-      return null;
     }
+
+    // Поза try/catch: Next.js кидає спеціальний сигнал динамічного рендеру під час офлайн-збірки Docker.
+    if (!payload || payload.data.length === 0) {
+      await connection();
+    }
+
+    return payload;
   },
 );
 
