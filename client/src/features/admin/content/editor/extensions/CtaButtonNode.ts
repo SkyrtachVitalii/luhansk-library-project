@@ -1,6 +1,7 @@
 import { mergeAttributes, Node } from '@tiptap/core';
 import { ReactNodeViewRenderer } from '@tiptap/react';
 import CtaButtonNodeView from '../nodes/CtaButtonNodeView';
+import { shouldStopNodeViewEvent } from './node-view-helpers';
 
 export const CtaButtonNode = Node.create({
   name: 'ctaButton',
@@ -33,6 +34,7 @@ export const CtaButtonNode = Node.create({
   addNodeView() {
     return ReactNodeViewRenderer(CtaButtonNodeView, {
       ignoreMutation: () => true,
+      stopEvent: ({ event }) => shouldStopNodeViewEvent(event),
     });
   },
 });

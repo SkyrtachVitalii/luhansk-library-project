@@ -1,6 +1,7 @@
 import { mergeAttributes, Node } from '@tiptap/core';
 import { ReactNodeViewRenderer } from '@tiptap/react';
 import AccordionNodeView from '../nodes/AccordionNodeView';
+import { shouldStopNodeViewEvent } from './node-view-helpers';
 
 export const AccordionNode = Node.create({
   name: 'accordion',
@@ -28,6 +29,8 @@ export const AccordionNode = Node.create({
   },
 
   addNodeView() {
-    return ReactNodeViewRenderer(AccordionNodeView);
+    return ReactNodeViewRenderer(AccordionNodeView, {
+      stopEvent: ({ event }) => shouldStopNodeViewEvent(event),
+    });
   },
 });

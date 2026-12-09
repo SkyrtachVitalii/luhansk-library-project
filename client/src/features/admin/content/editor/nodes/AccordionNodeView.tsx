@@ -29,6 +29,7 @@ export default function AccordionNodeView({
           type="text"
           value={title}
           onChange={(e) => updateAttributes({ title: e.target.value })}
+          onMouseDown={(e) => e.stopPropagation()}
           placeholder="Заголовок секції"
           className={`${styles.input} ${styles.compactInput}`}
         />

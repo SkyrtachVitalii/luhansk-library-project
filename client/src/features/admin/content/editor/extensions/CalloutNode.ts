@@ -1,6 +1,7 @@
 import { mergeAttributes, Node } from '@tiptap/core';
 import { ReactNodeViewRenderer } from '@tiptap/react';
 import CalloutNodeView from '../nodes/CalloutNodeView';
+import { shouldStopNodeViewEvent } from './node-view-helpers';
 
 export const CalloutNode = Node.create({
   name: 'callout',
@@ -28,6 +29,8 @@ export const CalloutNode = Node.create({
   },
 
   addNodeView() {
-    return ReactNodeViewRenderer(CalloutNodeView);
+    return ReactNodeViewRenderer(CalloutNodeView, {
+      stopEvent: ({ event }) => shouldStopNodeViewEvent(event),
+    });
   },
 });

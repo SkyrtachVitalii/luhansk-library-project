@@ -1,6 +1,7 @@
 import { mergeAttributes, Node } from '@tiptap/core';
 import { ReactNodeViewRenderer } from '@tiptap/react';
 import InlineSliderNodeView from '../nodes/InlineSliderNodeView';
+import { shouldStopNodeViewEvent } from './node-view-helpers';
 
 export const InlineSliderNode = Node.create({
   name: 'inlineSlider',
@@ -32,6 +33,7 @@ export const InlineSliderNode = Node.create({
   addNodeView() {
     return ReactNodeViewRenderer(InlineSliderNodeView, {
       ignoreMutation: () => true,
+      stopEvent: ({ event }) => shouldStopNodeViewEvent(event),
     });
   },
 });

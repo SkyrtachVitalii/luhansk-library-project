@@ -113,7 +113,11 @@ export default function PostEditorWorkspace({
     initialIsLegacy ? "legacy_html" : "tiptap_json",
   );
   const [doc, setDoc] = useState<TiptapDoc>(
-    initialPost?.contentJson ?? EMPTY_TIPTAP_DOC,
+    initialPost?.contentJson &&
+      Array.isArray(initialPost.contentJson.content) &&
+      initialPost.contentJson.content.length > 0
+      ? initialPost.contentJson
+      : EMPTY_TIPTAP_DOC,
   );
   const [legacyHtmlSeed, setLegacyHtmlSeed] = useState<string | null>(null);
   const [isDirty, setIsDirty] = useState(false);

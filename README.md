@@ -73,19 +73,34 @@ docker compose exec server npm run seed:admin
 - API Healthcheck & Swagger: `http://localhost:5000/api/health`, `http://localhost:5000/api/docs`
 
 ```powershell
-# Логи контейнерів
-docker compose --profile firebird logs -f server
-docker compose --profile firebird logs -f client
+# --- Режим щоденної локальної розробки (HMR у терміналах) ---
+# Запустити лише бази даних (Postgres + Firebird), без контейнерів client і server
+docker compose --profile firebird up -d postgres firebird
 
-# Зупинити всі контейнери (дані PostgreSQL зберігаються у volume pgdata)
-docker compose --profile firebird down
+# Якщо client/server раніше були запущені в Docker — зупинити лише їх, щоб звільнити порти 3000 та 5000
+docker compose stop client server
 
-# Запустити знову без перезбірки
-docker compose --profile firebird up -d
+# --- Перевірка повної збірки в Docker (перед push у репозиторій) ---
+# Переконайтеся, що локальні `npm run dev` і `npm run start:dev` у терміналах зупинені!
 
 # Перезібрати лише змінений client або server без перезапуску баз даних
 docker compose up -d --build --no-deps client
 docker compose up -d --build --no-deps server
+
+# Повністю перезібрати й перестворити всі контейнери (server, client, postgres, firebird)
+# Безпечно для даних: volume `pgdata` (PostgreSQL) та `./unilib_db` (Firebird) НЕ очищаються
+docker compose --profile firebird up -d --build --force-recreate
+
+# --- Логи та керування стеком ---
+docker compose --profile firebird logs -f server
+docker compose --profile firebird logs -f client
+
+# Зупинити всі контейнери (дані PostgreSQL у volume pgdata та база Firebird зберігаються;
+# НІКОЛИ не додавайте прапорець `-v`, щоб не видалити volume бази даних)
+docker compose --profile firebird down
+
+# Запустити знову без перезбірки
+docker compose --profile firebird up -d
 ```
 
 ---

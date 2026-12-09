@@ -33,6 +33,7 @@ export default function CalloutNodeView({
             onChange={(e) =>
               updateAttributes({ variant: e.target.value as CalloutVariant })
             }
+            onMouseDown={(e) => e.stopPropagation()}
             aria-label="Стиль інфо-блоку"
           >
             <option value="info">Інформація</option>
