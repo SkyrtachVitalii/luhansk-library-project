@@ -93,3 +93,11 @@ npm run seed:admin    # створення / оновлення головног
 Усі unit- та E2E-тести працюють без підключення до хмарної БД Neon та Cloudinary API:
 - `src/prisma/prisma.mock.ts` (`createMockPrismaService()` на `jest-mock-extended`) надає типізований `MockPrismaService`.
 - E2E-тести (`test/*.e2e-spec.ts`) піднімають `AppModule` через `setupApp()` і перевіряють HTTP-коди, DTO-валідацію, cookies, RBAC-гарди (включно з `ActiveAdminGuard`) та multipart-завантаження зображень/PDF з мокнутим Cloudinary.
+
+---
+
+## Стратегія гілок Git
+
+- Усі робочі гілки (`feature/*`, `fix/*`, `refactor/*`, `chore/*`, `docs/*`) створюються **від гілки `dev`** і вливаються назад у **`dev`** (залежно від задачі).
+- **У гілку `main` дозволено мерджити виключно гілку `dev`.**
+- Детальні правила наведені у кореневому [`../README.md`](../README.md).

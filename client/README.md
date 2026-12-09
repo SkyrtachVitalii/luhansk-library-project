@@ -29,6 +29,7 @@ graph LR
 - **Фреймворк:** Next.js `v16.5.x` (App Router, `src/proxy.ts`) + React `v19.3.x`
 - **Мова та рантайм:** TypeScript `v5.9.x`, Node.js `24.x` LTS
 - **Стилізація та UI:** SCSS Modules (`*.module.scss`) + Tailwind CSS `v3.4` + `@base-ui/react` / `shadcn` + `next-themes`
+- **Форми та валідація:** `zod` (`v4`) + `react-hook-form` + `@hookform/resolvers`
 - **Анімації:** GSAP `v3.15.x`
 - **Безпека та HTML:** `jose` (перевірка JWT у `proxy.ts`), `isomorphic-dompurify@3.19.0` (XSS-санітизація в `SafeHTML` та `SingleOldPost`)
 - **Резерв v1.1+:** Redux Toolkit `v2.16.x`, `socket.io-client` `v4.8.x`
@@ -80,9 +81,18 @@ npm run start                  # запуск зібраного додатка
 - **`app/`** — маршрути App Router: `(website)`, `admin`, `register`, та first-party Route Handlers `api/auth/{login,logout,me}`.
 - **`components/`** — спільні та публічні UI-компоненти (Header, Footer, AsideMenu, PostList, Pagination, ScrollManager, SingleOldPost, SafeHTML, RegisterForm, ComingSoon, UI Primitives).
 - **`features/admin/`** — ізольований модуль адмін-панелі (`config/`, `shared/`, `store/`, `users/`) із лінивим завантаженням чанків (`next/dynamic`, `prefetch: false`, `injectAdminSlice`).
+- **`features/catalog/`** — модуль електронного каталогу (`/e-catalog`) на базі `zod` + `react-hook-form` та API-інтеграції з UniLib (`/api/catalog/*`).
 - **`config/`** — публічні меню сайту (`menus.ts`) та константи (`constants.ts`).
 - **`hooks/`** — кастомні хуки (`useAccessibility.ts`, `useHeaderScroll.ts`, `useWindowWidth.ts`).
 - **`lib/`** — утиліта `cn()` (`utils.ts`), Redux Store (`redux/` з підтримкою `combineSlices` lazy slices) та `socket.ts`.
 - **`types/`** — централізовані TypeScript-інтерфейси (`api/`, `common/`, `components/`, `hooks/`, `store/`).
 - **`utils/`** — постпроцесинг архівного HTML (`fixLegacyContent.ts`) та універсальний header-aware скрол (`scroll.ts`).
 - **`architecture.boundary.test.ts`** — статичний Jest-запобіжник меж між публічним, менеджерським і адмінським кодом.
+
+---
+
+## Стратегія гілок Git
+
+- Усі робочі гілки (`feature/*`, `fix/*`, `refactor/*`, `chore/*`, `docs/*`) створюються **від гілки `dev`** і вливаються назад у **`dev`** (залежно від задачі).
+- **У гілку `main` дозволено мерджити виключно гілку `dev`.**
+- Детальні правила наведені у кореневому [`../README.md`](../README.md).

@@ -20,3 +20,7 @@ Whenever you recommend or suggest a commit message to the user, you MUST follow 
   - `<task_id>`: Task or ticket ID (e.g., `4566`).
   - `<description>`: Short, clear description of the changes in lowercase.
 - **Example:** `feature/4566 add button component`
+
+## 3. Branching Strategy (`* -> dev -> main`)
+- **`dev`** is the base integration / staging branch. All new task branches (`feature/*`, `fix/*`, `refactor/*`, `chore/*`, `docs/*`) must be created from `dev` and merged into `dev`.
+- **`main`** is the protected production branch. **ONLY `dev` may be merged into `main`** (direct merges from feature/fix branches into `main` are forbidden).
