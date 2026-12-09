@@ -1,6 +1,7 @@
 import { mergeAttributes, Node } from '@tiptap/core';
 import { ReactNodeViewRenderer } from '@tiptap/react';
 import DocumentCardNodeView from '../nodes/DocumentCardNodeView';
+import { shouldStopNodeViewEvent } from './node-view-helpers';
 
 export const DocumentCardNode = Node.create({
   name: 'documentCard',
@@ -32,6 +33,7 @@ export const DocumentCardNode = Node.create({
   addNodeView() {
     return ReactNodeViewRenderer(DocumentCardNodeView, {
       ignoreMutation: () => true,
+      stopEvent: ({ event }) => shouldStopNodeViewEvent(event),
     });
   },
 });

@@ -109,9 +109,14 @@ export default function InlineSliderNodeView({
         </div>
       </div>
 
-      <div className={styles.fieldRow}>
-        <select
-          className={`${styles.select} ${styles.compactInput}`}
+      <div
+        draggable={false}
+        data-node-interactive="true"
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        <div className={styles.fieldRow}>
+          <select
+            className={`${styles.select} ${styles.compactInput}`}
           value={effect}
           onChange={(e) =>
             updateAttributes({ effect: e.target.value as SliderEffect })
@@ -246,6 +251,7 @@ export default function InlineSliderNodeView({
           </div>
         </div>
       ))}
+      </div>
 
       {slides.length > 0 ? (
         <PostSlider

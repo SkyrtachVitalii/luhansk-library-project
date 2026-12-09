@@ -63,10 +63,15 @@ export default function LinkPreviewNodeView({
         </button>
       </div>
 
-      <div className={styles.fieldRow}>
-        <input
-          type="url"
-          value={url}
+      <div
+        draggable={false}
+        data-node-interactive="true"
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        <div className={styles.fieldRow}>
+          <input
+            type="url"
+            value={url}
           onChange={(e) => updateAttributes({ url: e.target.value })}
           placeholder="https://example.com/article"
           className={`${styles.input} ${styles.compactInput}`}
@@ -111,13 +116,14 @@ export default function LinkPreviewNodeView({
         />
       </div>
 
-      <input
-        type="url"
-        value={image}
-        onChange={(e) => updateAttributes({ image: e.target.value })}
-        placeholder="URL зображення-мініатюри (необов’язково)"
-        className={styles.input}
-      />
+        <input
+          type="url"
+          value={image}
+          onChange={(e) => updateAttributes({ image: e.target.value })}
+          placeholder="URL зображення-мініатюри (необов’язково)"
+          className={styles.input}
+        />
+      </div>
     </NodeViewWrapper>
   );
 }

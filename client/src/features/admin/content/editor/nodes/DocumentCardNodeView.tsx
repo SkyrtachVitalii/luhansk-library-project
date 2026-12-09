@@ -62,9 +62,14 @@ export default function DocumentCardNodeView({
         </button>
       </div>
 
-      <div className={styles.fieldRow}>
-        <input
-          ref={fileInputRef}
+      <div
+        draggable={false}
+        data-node-interactive="true"
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        <div className={styles.fieldRow}>
+          <input
+            ref={fileInputRef}
           type="file"
           accept={MEDIA_ACCEPTED_EXTENSIONS}
           hidden
@@ -115,13 +120,14 @@ export default function DocumentCardNodeView({
         />
       </div>
 
-      <input
-        type="text"
-        value={description}
-        onChange={(e) => updateAttributes({ description: e.target.value })}
-        placeholder="Короткий опис документа (необов’язково)"
-        className={styles.input}
-      />
+        <input
+          type="text"
+          value={description}
+          onChange={(e) => updateAttributes({ description: e.target.value })}
+          placeholder="Короткий опис документа (необов’язково)"
+          className={styles.input}
+        />
+      </div>
 
       <MediaLibraryModal
         isOpen={isMediaOpen}

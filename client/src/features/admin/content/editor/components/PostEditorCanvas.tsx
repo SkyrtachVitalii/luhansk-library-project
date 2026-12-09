@@ -61,6 +61,7 @@ export default function PostEditorCanvas({
       Placeholder.configure({
         placeholder:
           "Почніть писати статтю або введіть `/` на початку рядка для швидкої вставки блоку...",
+        showOnlyCurrent: false,
       }),
       TaskList,
       TaskItem.configure({ nested: true }),
@@ -134,11 +135,25 @@ export default function PostEditorCanvas({
     setSlashQuery(null);
   };
 
+  const handleEditorAreaClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget) return;
+    if (!editor.state.doc.lastChild?.isTextblock) {
+      editor
+        .chain()
+        .focus("end")
+        .insertContentAt(editor.state.doc.content.size, { type: "paragraph" })
+        .focus("end")
+        .run();
+      return;
+    }
+    editor.chain().focus("end").run();
+  };
+
   return (
     <div className={styles.canvasCard}>
       <EditorToolbar editor={editor} />
 
-      <div className={styles.editorArea}>
+      <div className={styles.editorArea} onClick={handleEditorAreaClick}>
         <EditorContent editor={editor} />
       </div>
 

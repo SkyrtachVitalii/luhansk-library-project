@@ -1,6 +1,7 @@
 import { mergeAttributes, Node } from '@tiptap/core';
 import { ReactNodeViewRenderer } from '@tiptap/react';
 import LinkPreviewNodeView from '../nodes/LinkPreviewNodeView';
+import { shouldStopNodeViewEvent } from './node-view-helpers';
 
 export const LinkPreviewNode = Node.create({
   name: 'linkPreview',
@@ -33,6 +34,7 @@ export const LinkPreviewNode = Node.create({
   addNodeView() {
     return ReactNodeViewRenderer(LinkPreviewNodeView, {
       ignoreMutation: () => true,
+      stopEvent: ({ event }) => shouldStopNodeViewEvent(event),
     });
   },
 });
