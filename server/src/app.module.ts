@@ -8,6 +8,7 @@ import { UsersModule } from './users/users.module';
 import { PostsModule } from './posts/posts.module';
 import { UploadModule } from './upload/upload.module';
 import { MediaModule } from './media/media.module';
+import { CatalogModule } from './catalog/catalog.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { MediaModule } from './media/media.module';
     PostsModule,
     UploadModule,
     MediaModule,
+    CatalogModule,
   ],
   controllers: [AppController],
   providers: [AppService],

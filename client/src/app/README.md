@@ -14,7 +14,8 @@
 - `/tag/[tag]` — Пагінований перегляд публікацій за тегом (`PostList` + `Pagination` + `Sidebar`).
 - `/about`, `/history`, `/contacts`, `/laws`, `/methods`, `/projects`, `/publications`, `/reports`, `/services`, `/trains`, `/lula`, `/luglibs`, `/profcas` — Тематичні сторінки (`ContentPage` із кешованим ISR-контентом).
 - `/be-reader` — Сторінка «Стати читачем» із вбудованою формою `RegisterForm`.
-- `/calendar`, `/e-catalog` — Заглушки `ComingSoon` до впровадження відповідних модулів (без 404).
+- `/e-catalog` — Повноцінний електронний каталог із боковим меню (`eCatalogSidebarMenu` в `e-catalog/layout.tsx`), формою пошуку на `react-hook-form` + `zod`, вкладкою «Відібране», «Правилами пошуку» та інтеграцією з `/api/catalog/*` (`features/catalog/`). Підсторінки `/e-catalog/periodicals`, `/e-catalog/new-arrivals`, `/e-catalog/pcz`, `/e-catalog/ask` — заглушки `ComingSoon`.
+- `/calendar` — Заглушка `ComingSoon` до впровадження відповідного модуля (без 404).
 
 ### 2. Реєстрація та вхід
 - `/register` — Публічна сторінка реєстрації читача (`RegisterForm`).

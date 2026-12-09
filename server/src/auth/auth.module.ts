@@ -3,6 +3,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { AuthGuard } from './guards/auth.guard';
+import { OptionalAuthGuard } from './guards/optional-auth.guard';
 import { ActiveAdminGuard } from './guards/active-admin.guard';
 import { RolesGuard } from './guards/roles.guard';
 import { UsersModule } from '../users/users.module';
@@ -20,7 +21,19 @@ import { getJwtExpiresInSeconds, getJwtSecret } from './jwt-secret';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, AuthGuard, RolesGuard, ActiveAdminGuard],
-  exports: [AuthService, AuthGuard, RolesGuard, ActiveAdminGuard],
+  providers: [
+    AuthService,
+    AuthGuard,
+    OptionalAuthGuard,
+    RolesGuard,
+    ActiveAdminGuard,
+  ],
+  exports: [
+    AuthService,
+    AuthGuard,
+    OptionalAuthGuard,
+    RolesGuard,
+    ActiveAdminGuard,
+  ],
 })
 export class AuthModule {}
