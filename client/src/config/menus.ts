@@ -10,7 +10,12 @@ export const headerMenuItems: MenuItem[] = [
   { name: "Послуги", href: "/services", id: "services" },
   { name: "Проєкти", href: "/projects", id: "projects" },
   { name: "Стати читачем", href: "/be-reader", id: "be-reader" },
-  { name: "Електронний каталог", href: "/e-catalog", id: "e-catalog" },
+  {
+    name: "Електронний каталог",
+    href: "/e-catalog",
+    id: "e-catalog",
+    matchPrefix: true,
+  },
   { name: "Бібліотекарю", href: "/profcas", id: "bibliotekaru" },
   {
     name: "Адмінпанель",
@@ -104,7 +109,12 @@ export const footerMenuItemsColumn1: MenuItem[] = [
   { name: "Про бібліотеку", href: "/about", id: "about" },
   { name: "Послуги", href: "/services", id: "services" },
   { name: "Стати читачем", href: "/be-reader", id: "be-reader" },
-  { name: "Електронний каталог", href: "/e-catalog", id: "e-catalog" },
+  {
+    name: "Електронний каталог",
+    href: "/e-catalog",
+    id: "e-catalog",
+    matchPrefix: true,
+  },
   { name: "Бібліотекарю", href: "/profcas", id: "bibliotekaru" },
 ];
 
@@ -168,6 +178,35 @@ export const projectsMenuItems: MenuItem[] = [
   { name: "Мандрівна бібліотека", href: "https://nomlib.library.lg.ua/", id: "partners" },
   { name: "Сьогодненні проєкти", href: "/projects#proj_now", id: "now_projects" },
   { name: "Реалізовані проєкти", href: "/projects#proj_end", id: "realized_projects" },
+];
+
+// 4. Меню "Електронний каталог" (без імені користувача та кнопки виходу — вихід реалізовано в хедері)
+export const eCatalogSidebarMenu: MenuItem[] = [
+  {
+    name: "Періодичні видання",
+    href: "/e-catalog/periodicals",
+    id: "e-catalog-periodicals",
+  },
+  {
+    name: "Електронний каталог",
+    href: "/e-catalog",
+    id: "e-catalog-main",
+  },
+  {
+    name: "Нові надходження",
+    href: "/e-catalog/new-arrivals",
+    id: "e-catalog-new-arrivals",
+  },
+  {
+    name: "ПЧЗ",
+    href: "/e-catalog/pcz",
+    id: "e-catalog-pcz",
+  },
+  {
+    name: "Задати питання",
+    href: "/e-catalog/ask",
+    id: "e-catalog-ask",
+  },
 ];
 
 
