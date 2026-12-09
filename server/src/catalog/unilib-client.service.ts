@@ -8,42 +8,6 @@ import type { Database, Options, Transaction } from 'node-firebird';
 import { parseUnilibDsn } from './unilib-dsn';
 import type { UnilibConnectionConfig } from './catalog.types';
 
-type BlobLoader = (
-  callback: (
-    err: Error | null,
-    name: string,
-    eventEmitter: NodeJS.EventEmitter,
-  ) => void,
-) => void;
-
-const TEXT_BLOB_KEYS = new Set(['memo', 'ftp', 'data', 'url']);
-
-function isBlobLoader(value: unknown): value is BlobLoader {
-  return typeof value === 'function';
-}
-
-function readBlobToBuffer(loader: BlobLoader): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    loader((err, _name, emitter) => {
-      if (err) {
-        reject(err);
-        return;
-      }
-
-      const chunks: Buffer[] = [];
-      emitter.on('data', (chunk: Buffer | string) => {
-        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-      });
-      emitter.once('end', () => {
-        resolve(Buffer.concat(chunks));
-      });
-      emitter.once('error', (streamErr: Error) => {
-        reject(streamErr);
-      });
-    });
-  });
-}
-
 @Injectable()
 export class UnilibClientService {
   private readonly logger = new Logger(UnilibClientService.name);
@@ -72,7 +36,7 @@ export class UnilibClientService {
       password: config.password,
       encoding: config.charset,
       lowercase_keys: true,
-      blobAsText: false,
+      blobAsText: true,
       connectTimeout: config.timeoutMs,
       socketTimeout: config.timeoutMs,
       retryConnectionInterval: 0,
@@ -113,21 +77,13 @@ export class UnilibClientService {
     }
   }
 
-  private async normalizeRow<T extends Record<string, unknown>>(
+  private normalizeRow<T extends Record<string, unknown>>(
     row: Record<string, unknown>,
-  ): Promise<T> {
+  ): T {
     const normalized: Record<string, unknown> = {};
 
     for (const [rawKey, rawVal] of Object.entries(row)) {
-      const key = rawKey.toLowerCase();
-      if (isBlobLoader(rawVal)) {
-        const buffer = await readBlobToBuffer(rawVal);
-        normalized[key] = TEXT_BLOB_KEYS.has(key)
-          ? buffer.toString('utf8')
-          : buffer;
-      } else {
-        normalized[key] = rawVal;
-      }
+      normalized[rawKey.toLowerCase()] = rawVal;
     }
 
     return normalized as T;
@@ -139,11 +95,7 @@ export class UnilibClientService {
   ): Promise<T[]> {
     return this.withConnection(async (db) => {
       const rows = await db.queryAsync<Record<string, unknown>>(sql, params);
-      const resolved: T[] = [];
-      for (const row of rows) {
-        resolved.push(await this.normalizeRow<T>(row));
-      }
-      return resolved;
+      return rows.map((row) => this.normalizeRow<T>(row));
     });
   }
 

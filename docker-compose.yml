@@ -1,0 +1,142 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in root .env}
+      POSTGRES_DB: ${POSTGRES_DB:-luhansk_library}
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-luhansk_library}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    networks:
+      - library_net
+
+  firebird:
+    image: firebirdsql/firebird:3.0.13-noble
+    profiles:
+      - firebird
+    restart: unless-stopped
+    environment:
+      FIREBIRD_ROOT_PASSWORD: ${UNILIB_PASSWORD:-masterkey}
+      FIREBIRD_USE_LEGACY_AUTH: "true"
+      FIREBIRD_CONF_WireCrypt: Enabled
+    ports:
+      - "127.0.0.1:${FIREBIRD_HOST_PORT:-3051}:3050"
+    volumes:
+      - "${UNILIB_DB_HOST_DIR:-./unilib_db}:/var/lib/firebird/data"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "echo 'SELECT 1 FROM RDB$$DATABASE;' | /opt/firebird/bin/isql -u SYSDBA -p \"$$FIREBIRD_ROOT_PASSWORD\" localhost:/var/lib/firebird/data/libreal.fdb >/dev/null 2>&1 || /opt/firebird/bin/fb_lock_print >/dev/null 2>&1",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    networks:
+      - library_net
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${SERVER_PORT:-5000}:5000"
+    volumes:
+      - "${UNILIB_BOOKS_HOST_DIR:-./unilib_books}:/unilib/books:ro"
+    environment:
+      PORT: "5000"
+      NODE_ENV: production
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-luhansk_library}?schema=public"
+      DIRECT_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-luhansk_library}?schema=public"
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in root .env}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-48h}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      UPLOAD_MAX_SIZE_MB: ${UPLOAD_MAX_SIZE_MB:-10}
+      UNILIB_DSN: ${UNILIB_DSN:-}
+      UNILIB_USER_NAME: ${UNILIB_USER_NAME:-SYSDBA}
+      UNILIB_PASSWORD: ${UNILIB_PASSWORD:-masterkey}
+      UNILIB_BOOKS_DIR: /unilib/books
+      UNILIB_WRITE_STATS: ${UNILIB_WRITE_STATS:-false}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_FIRST_NAME: ${ADMIN_FIRST_NAME:-Admin}
+      ADMIN_LAST_NAME: ${ADMIN_LAST_NAME:-LOUNB}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:5000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - library_net
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+      args:
+        BACKEND_API_URL: "http://server:5000"
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:5000}
+        PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:3000}
+    restart: unless-stopped
+    depends_on:
+      server:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${CLIENT_PORT:-3000}:3000"
+    environment:
+      BACKEND_API_URL: "http://server:5000"
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:5000}
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:3000}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in root .env}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/').then((r) => process.exit(r.status < 500 ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+    networks:
+      - library_net
+
+volumes:
+  pgdata:
+
+networks:
+  library_net:
+    driver: bridge

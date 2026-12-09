@@ -77,7 +77,7 @@ npm run start                  # запуск зібраного додатка
 ## Структура каталогу `client/src`
 
 - **`proxy.ts`** — захист маршрутів `/admin/:path*` через `jose` (fail-closed у production за відсутності `JWT_SECRET`; для `manager` блокує `/admin/all-users` і `/admin/edit-user`).
-- **`api/`** — публічні/авторизаційні клієнтські (`auth.ts`, `config.ts`) та серверні (`auth.server.ts`, `posts.server.ts`) API-клієнти.
+- **`api/`** — публічні/авторизаційні клієнтські (`auth.ts`, `config.ts`) та серверні (`auth.server.ts`, `posts.server.ts`) API-клієнти (при недоступності бекенду або порожній відповіді `posts.server.ts` викликає `connection()`, щоб офлайн-білд Docker не запікав порожні ISR-заглушки).
 - **`app/`** — маршрути App Router: `(website)`, `admin`, `register`, та first-party Route Handlers `api/auth/{login,logout,me}`.
 - **`components/`** — спільні та публічні UI-компоненти (Header, Footer, AsideMenu, PostList, Pagination, ScrollManager, SingleOldPost, SafeHTML, RegisterForm, ComingSoon, UI Primitives).
 - **`features/admin/`** — ізольований модуль адмін-панелі (`config/`, `shared/`, `store/`, `users/`) із лінивим завантаженням чанків (`next/dynamic`, `prefetch: false`, `injectAdminSlice`).
@@ -91,8 +91,8 @@ npm run start                  # запуск зібраного додатка
 
 ---
 
-## Стратегія гілок Git
+## Стратегія гілок Git та Docker
 
+- **Docker:** `client/Dockerfile` використовує multi-stage збірку на `node:24-alpine` з умовним `output: 'standalone'` (`DOCKER_BUILD=true` у `next.config.ts`, без впливу на збірку Vercel). Повні інструкції локального та VPS-запуску наведені в кореневому [`../README.md`](../README.md).
 - Усі робочі гілки (`feature/*`, `fix/*`, `refactor/*`, `chore/*`, `docs/*`) створюються **від гілки `dev`** і вливаються назад у **`dev`** (залежно від задачі).
 - **У гілку `main` дозволено мерджити виключно гілку `dev`.**
-- Детальні правила наведені у кореневому [`../README.md`](../README.md).
